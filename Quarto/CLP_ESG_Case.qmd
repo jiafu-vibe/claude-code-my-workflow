@@ -1,0 +1,627 @@
+---
+title: "CLP Group"
+subtitle: "ESG Factors and Their Effects on Valuation"
+author: "Instructor Deck — HKUST Case Study (Benz & Orr, 2017)"
+date: "2026"
+format:
+  revealjs:
+    theme: emory-clean.scss
+    slide-number: true
+    transition: slide
+    transition-speed: fast
+    incremental: false
+    toc: false
+    width: 1280
+    height: 720
+    margin: 0.08
+    highlight-style: github
+---
+
+## Agenda {.smaller}
+
+::: columns
+::: {.column width="50%"}
+**Part I — Context & Company**
+
+1. The central conflict
+2. Learning objectives
+3. HK electric utility industry
+4. The Paris Agreement (Dec 2015)
+5. CLP Group: overview, history, strategy
+6. Competitive ESG landscape
+:::
+
+::: {.column width="50%"}
+**Part II — Framework & Valuation**
+
+7. Susan's analytical framework
+8. KPI mapping and materiality matrix
+9. Most material KPIs for utilities
+10. Two approaches to ESG valuation
+11. Base case vs. ESG-adjusted DCF
+12. Sensitivity analysis
+
+**Part III — Discussion Questions**
+:::
+:::
+
+::: {.footnote}
+*Case: UST052/A/1805 — for class discussion only*
+:::
+
+---
+
+# Part I: Context & Company
+
+---
+
+## The Central Conflict
+
+::: columns
+::: {.column width="48%"}
+**[Matthew Lok]{.hi}** — Head of Research
+
+- ESG impact is too hard to quantify
+- Climate rules should be studied **separately** from standard metrics
+- Focus on: sales growth, market share, costs
+:::
+
+::: {.column width="48%"}
+**[Susan Chen]{.hi-gold}** — Equity Analyst
+
+- Strong ESG → higher intrinsic value
+- Market **misprices** ESG information → investment opportunity
+- ESG integration is possible and necessary
+:::
+:::
+
+::: {.keybox}
+**The case question:** Can Susan build a rigorous, quantitative case that ESG factors affect CLP's valuation — and convince Matthew?
+:::
+
+---
+
+## Learning Objectives
+
+By the end of this session, students should be able to:
+
+1. Explain the **business case for ESG integration** in equity analysis
+2. Use a **KPI mapping matrix** to identify material ESG factors for a given industry
+3. Construct and interpret a **materiality matrix**
+4. Apply **two methods** for incorporating ESG into DCF valuation (cash flow adjustment vs. WACC adjustment)
+5. Articulate the **limitations and risks** of ESG valuation (green washing, double-counting, data provider dependency)
+
+::: {.methodbox}
+*Part A emphasizes qualitative judgment; Part B is quantitative (DCF + sensitivity analysis)*
+:::
+
+---
+
+## Hong Kong Electric Utilities: Market Structure {.smaller}
+
+**Two quasi-monopolies — non-competing, geographically separated**
+
+| | CLP Power (CLPHK) | HK Electric (Power Assets) |
+|---|---|---|
+| Area served | Kowloon & New Territories | HK Island & Lamma Island |
+| Listed as | CLP Holdings (00002.HK) | Power Assets (00006.HK) |
+| Structure | Vertically integrated | Vertically integrated |
+
+**Industry characteristics:**
+- Capital-intensive; high fixed costs
+- **Low operating risk** — inelastic demand, no competition
+- Regulated under **Scheme of Control Agreements (SCA)** with the HK government
+
+::: {.keybox}
+SCA terms: 10-year agreements · Permitted return **9.99%** (general) · **11%** (renewable energy) · Current SCAs expiring **2018**
+:::
+
+---
+
+## Environmental Regulation: A Tightening Trend
+
+**Hong Kong Environment Bureau — major milestones:**
+
+- **From 1997:** No new coal-fired generating units; existing coal to retire after 2017
+- **2014 Air Pollution Control Ordinance:** Progressively lower caps on power sector emissions
+
+::: {.smaller}
+
+| Air Pollutant | Power Sector 2010 (tonnes) | 2017 Cap (% cut) | HK 2020 Target |
+|---|---|---|---|
+| SO₂ | 17,800 | 10,399 (↓42%) | ↓35–75% |
+| NOₓ | 27,000 | 25,950 (↓4%) | ↓20–30% |
+| RSP | 1,010 | 750 (↓26%) | ↓15–40% |
+
+:::
+
+**The regulatory direction is unambiguous:** energy companies face increasing costs and capital requirements from environmental compliance — making ESG KPIs financially material.
+
+---
+
+## The Paris Agreement — December 2015 {.smaller}
+
+::: {.quotebox}
+*"An historic agreement to combat climate change... agreed by 195 nations in Paris today... The main aim is to keep a global temperature rise this century well below 2°C above pre-industrial levels."*
+
+— UNFCCC, 12 December 2015
+:::
+
+**Key commitments:**
+
+- Hold warming to **well below 2°C**; pursue efforts toward **1.5°C**
+- All countries must **monitor, verify, and report** GHG emissions
+- Countries to reach **peak emissions as soon as possible**, then rapidly reduce
+- Acknowledges loss and damage from climate change
+
+**Why this matters for the case:**
+
+- First time major nations agreed to **ambitious, well-defined** climate measures
+- Increases pressure on energy-intensive industries to demonstrate clean credentials
+- Catalyzes Susan's analysis — she needs to act *now*, before markets price this in
+
+---
+
+## CLP Group: Company Overview
+
+**Founded:** 1901 as China Light and Power Company Syndicate
+**Listed:** Hong Kong Stock Exchange (00002.HK)
+**Ownership:** Kadoorie family retains controlling interest
+
+::: {.smaller}
+
+| Metric (HKD millions) | 2014 | 2013 |
+|---|---|---|
+| Revenue | 92,259 | 104,530 |
+| Earnings | 11,221 | 6,060 |
+| Total assets | 214,663 | 211,685 |
+| Total borrowings | 67,435 | 56,051 |
+| Shareholders' funds | 88,013 | 87,361 |
+| Return on equity | **12.8%** | 6.8% |
+
+:::
+
+**Geographic reach:** Hong Kong, mainland China, Taiwan, Thailand, India, Australia
+
+---
+
+## CLP's Clean Energy Journey
+
+**From coal monopoly to diversified clean energy leader:**
+
+- 20th century: Built coal- and oil-fired stations across Hong Kong
+- **1987–1994:** Partnered with Guangdong Nuclear Investment Co. to build **Daya Bay Nuclear Station** — CLP's first low-emission project; supplies ~⅓ of CLP's energy mix, ~¼ of HK's electricity
+- **Late 1990s:** Commissioned HK's first gas-fired power station; hydropower in Guangdong Province
+- **Early 2000s:** International expansion — Taiwan, Thailand, India, Australia
+
+**Institutional ESG commitment:**
+
+- **2003:** Established Group Environmental Affairs Department; appointed **Dr. Jeanne Ng**
+- **2007:** Published **Climate Vision 2050** — 75% reduction in carbon intensity by 2050
+- Strategy: diversify fuel mix toward natural gas and nuclear
+
+---
+
+## Climate Vision 2050 & Energy Mix {.smaller}
+
+**Carbon intensity target:** 0.84 kg CO₂/kWh (2007) → **0.20 kg CO₂/kWh (2050)** = 75% reduction
+
+**2014 Generation Capacity (equity basis):**
+
+| Source | Equity MW | Share | 2020 Target |
+|---|---|---|---|
+| Coal | 12,492 | **66.2%** | — |
+| Gas | 3,031 | 16.0% | — |
+| Wind | 2,017 | 10.7% | — |
+| Nuclear | 492 | 2.6% | — |
+| Hydro | 489 | 2.6% | — |
+| Oil | 210 | 1.1% | — |
+| Solar | 154 | 0.8% | — |
+| **Non-carbon emitting** | **3,152** | **16.7%** | **30%** |
+| **Renewable** | **2,660** | **14.1%** | **20%** |
+
+::: {.highlightbox}
+**The tension:** Coal still dominates at 66.2% of capacity. CLP must decarbonize substantially to meet its own 2050 pledge and regulatory requirements.
+:::
+
+---
+
+## ESG Reporting & Recognition
+
+**CLP's distinctive reporting approach:**
+
+- Standard **Annual Report** (financial)
+- **Sustainability Report** — short summary + full online version
+- Provides ESG data to: FTSE4Good, TruCost, Reputex, and others
+
+**Index memberships:**
+
+- ✅ Dow Jones Sustainability Index Asia Pacific 40
+- ✅ DJSI (global)
+- ✅ Hang Seng Corporate Sustainability Index
+- ✅ Asia ex-Japan Climate Change Disclosure Leadership Index
+
+**Awards:** Globe Sustainability Reporting Award (2010)
+
+::: {.keybox}
+HKE and HKCG belong only to the Hang Seng CSI — **CLP is in a different league** on sustainability recognition
+:::
+
+---
+
+## Key Business Risks at the Case Date (Dec 2015) {.smaller}
+
+::: columns
+::: {.column width="50%"}
+**Macro risks**
+
+- Chinese economy slowing → reduced regional demand
+- Fuel prices recovering from 2014–15 lows
+- SCA renewal approaching (2018) — regulatory uncertainty
+:::
+
+::: {.column width="50%"}
+**ESG-specific tensions**
+
+- Nuclear: low cost, low emissions — but **post-Fukushima** sentiment negative
+- Consumers demand clean energy *and* cheap energy simultaneously
+- "Other clean technology tends to be expensive"
+:::
+:::
+
+::: {.methodbox}
+**The twin goals of cheap and clean energy could prove elusive** — this tension is central to how ESG KPIs translate (or don't) into financial value
+:::
+
+---
+
+# Part II: Framework & Valuation
+
+---
+
+## Susan's Three-Step Analytical Framework
+
+**Step 1 — Identify material KPIs**
+
+Map each ESG KPI against valuation metrics (Exhibit 9A) *and* core business drivers (Exhibit 9B).
+Rate each link: **Strong / Moderate / Weak**.
+
+**Step 2 — Build the materiality matrix**
+
+Plot each KPI by:
+
+- **X-axis:** Size of potential business impact
+- **Y-axis:** Likelihood of impact
+
+Focus on **high-probability, high-impact** KPIs only. Discard: high-impact but low-probability (e.g., bribery), and low-impact but high-probability (e.g., solar panel innovation).
+
+**Step 3 — Benchmark CLP against peers**
+
+Assess CLP's performance on each material KPI relative to HKE and HKCG → draw valuation implications.
+
+---
+
+## KPI Mapping Framework (Exhibits 9A & 9B) {.smaller}
+
+**Exhibit 9A — ESG KPIs × Valuation Metrics**
+
+| Valuation metric | Sub-drivers |
+|---|---|
+| Revenue growth | New products, new markets, innovation, reputation |
+| Return on / cost of capital | Operational efficiency, price premium, workforce efficiency |
+| Risk factors | Regulatory risk, public support, supply chain, reputation |
+| Management quality | Leadership development, adaptability, long-term view |
+
+**Exhibit 9B — ESG KPIs × Core Business Drivers (Utilities)**
+
+Access to labour · Access to natural resources · Regulatory environment · Consumer demand · Innovation · Operational efficiency · Reputation
+
+::: {.highlightbox}
+**Classroom exercise:** Fill in the blank mapping table — which ESG KPIs have strong/moderate/weak links to each driver?
+:::
+
+---
+
+## The Materiality Matrix
+
+**Purpose:** Prioritize which ESG KPIs actually deserve analytical attention
+
+::: columns
+::: {.column width="55%"}
+**How to read it:**
+
+- **Y-axis:** Likelihood / sustainability impact
+- **X-axis:** Size of business impact
+- **Focus area:** Upper-right quadrant — high on both dimensions
+
+**Why not just use size of impact?**
+
+- Bribery: large impact if it occurs, but very low probability → not material
+- Solar panel innovation: likely, but low business impact → not priority
+:::
+
+::: {.column width="42%"}
+::: {.keybox}
+**Material KPIs = High probability AND high business impact**
+
+Anything else is either a tail risk (manage separately) or a distraction
+:::
+:::
+:::
+
+---
+
+## Most Material KPIs for the Utilities Industry {.smaller}
+
+According to Sustainalytics sector analysis and the teaching note:
+
+| KPI | Business Impact | Sustainability Impact | Why Material |
+|---|---|---|---|
+| **GHG Emissions, Effluents & Waste** | High | High | Regulatory tightening inevitable; capital expenditure implications; consumer demand |
+| **Community Relations** | High | Medium | Utility projects divide communities; stakeholder failures → project delays, reputational damage |
+| **Product Sustainability** | High | Medium | Smart grid, energy management → new revenue; innovation drives future utility profits |
+
+::: {.methodbox}
+**Notable absence:** Governance is *not* a key factor in utilities. The regulated structure (SCA, fixed returns) reduces governance-linked financial risk relative to unregulated industries.
+:::
+
+::: {.smaller}
+*Source: TN Exhibit 2, HKUST students; Sustainalytics Utilities Sector Report, April 2015*
+:::
+
+---
+
+## ESG Disclosure: CLP vs. Peers {.smaller}
+
+**2014 Bloomberg ESG Disclosure Scores**
+
+| Dimension | CLP | HK & China Gas | Power Assets |
+|---|---|---|---|
+| **ESG Overall** | **64.88** | 28.93 | 26.03 |
+| **Environmental** | **63.57** | 23.26 | 13.95 |
+| **Social** | **54.39** | 12.28 | 28.07 |
+| **Governance** | **78.57** | 58.93 | 51.79 |
+
+::: {.keybox}
+CLP leads across **all four dimensions**. The gap is largest on Environmental (63.6 vs ~18 average for peers) — exactly the dimension most material for utilities.
+:::
+
+**Discussion:** Does higher disclosure necessarily mean better performance? Why might the market still not fully price this in?
+
+---
+
+## Two Ways to Integrate ESG into Valuation
+
+::: columns
+::: {.column width="48%"}
+**Approach 1: Adjust Cash Flows**
+
+Modify future revenues, costs, and/or growth rates
+
+*Best when:* company is a strong leader or laggard on **a few well-defined** KPIs
+
+*Example:* A chemical firm facing large fines under stricter regulation → lower future FCF
+:::
+
+::: {.column width="48%"}
+**Approach 2: Adjust WACC**
+
+Reduce (or increase) the discount rate to reflect ESG quality
+
+*Best when:* company is a strong leader/laggard **across all ESG dimensions** (overall score)
+
+*Example:* Superior ESG → lower cost of capital → lower WACC
+:::
+:::
+
+::: {.highlightbox}
+⚠️ **Do NOT apply both simultaneously** — that double-counts the ESG effect.
+Also: WACC adjustment can duplicate what beta already captures.
+:::
+
+---
+
+## The Double-Counting Problem
+
+**Why you must choose one approach:**
+
+::: {.smaller}
+Suppose CLP has superior ESG, and you:
+
+1. **Lower the WACC** (to reflect lower risk and cost of capital from ESG leadership)
+2. **Also increase projected cash flows** (to reflect revenue from clean products, lower regulatory costs)
+
+**Problem:** The lower WACC already reflects the *expectation* that future cash flows will be favorable. Boosting cash flows *additionally* counts the ESG benefit twice.
+:::
+
+::: {.methodbox}
+**Clean separation:**
+
+- Cash flow approach → ESG affects *specific, identifiable* line items (fines avoided, new revenues)
+- WACC approach → ESG affects *overall risk profile* (investor perception, cost of debt/equity)
+
+Pick one. Justify it. Run a sensitivity analysis on the adjustment magnitude.
+:::
+
+---
+
+## Base Case DCF Valuation {.smaller}
+
+**WACC = 7.94% | Perpetual growth = 3%**
+
+| (HKD millions) | 2015E | 2016E | 2017E | 2018E | 2019E |
+|---|---|---|---|---|---|
+| EBIT | 18,579 | 17,933 | 20,862 | 22,165 | 20,972 |
+| After-tax EBIT (17%) | 15,514 | 14,974 | 17,420 | 18,508 | 17,512 |
+| Depreciation | 6,553 | 6,535 | 6,590 | 6,612 | 6,699 |
+| Capex | (7,960) | (8,025) | (9,223) | (9,068) | (9,072) |
+| Change in NWC | 1,177 | (1,633) | (950) | 2,046 | (1,630) |
+| **FCF** | **15,284** | **11,850** | **13,838** | **18,097** | **13,509** |
+
+**Terminal value:** HKD 281,536m · **Enterprise value:** HKD 250,003m
+
+::: {.resultbox}
+**Intrinsic value: HKD 76.30/share** vs. market price HKD 65.30 → **17% upside** even without ESG adjustment
+:::
+
+---
+
+## ESG-Adjusted Valuation {.smaller}
+
+**ESG adjustment:** CLP is a strong industry leader across all ESG dimensions → reduce WACC by **50 basis points**
+
+**Adjusted WACC = 7.44%** (same cash flows, same 3% perpetual growth)
+
+| | Base Case | ESG-Adjusted |
+|---|---|---|
+| WACC | 7.94% | **7.44%** |
+| Terminal value (HKD m) | 281,536 | **313,224** |
+| Enterprise value (HKD m) | 250,003 | **277,428** |
+| Equity (HKD m) | 192,774 | **220,200** |
+| **Per share (HKD)** | **76.30** | **87.16** |
+| Market price (HKD) | 65.30 | 65.30 |
+| **Implied upside** | **17%** | **33%** |
+
+::: {.keybox}
+A 50 bp WACC reduction — reflecting ESG leadership — adds **HKD 10.86/share** in estimated value and nearly doubles the implied upside
+:::
+
+---
+
+## Sensitivity Analysis {.smaller}
+
+**Share price under different ESG positions and growth assumptions**
+
+| Industry Position | ESG Impact | WACC | Growth 2% | Growth 3% | Growth 4% |
+|---|---|---|---|---|---|
+| Strong leader | Higher ESG | 7.44% | 70.56 | **87.16** | 113.40 |
+| Leader | Unchanged ESG | 7.94% | 62.89 | **76.30** | 96.52 |
+| Neutral | Lower ESG | 8.44% | 56.41 | **67.44** | 83.43 |
+
+**Under/over-valuation vs. market price of HKD 65.30**
+
+| Position | WACC | Growth 2% | Growth 3% | Growth 4% |
+|---|---|---|---|---|
+| Strong leader | 7.44% | −8% | **−33%** | −74% |
+| Leader | 7.94% | +4% | **−17%** | −48% |
+| Neutral | 8.44% | +14% | **−3%** | −28% |
+
+::: {.highlightbox}
+Under almost all plausible assumptions, CLP appears **undervalued** — the case for a buy recommendation is robust
+:::
+
+---
+
+# Part III: Discussion Questions
+
+---
+
+## Fact-Check Questions (1–6) {.smaller}
+
+*Use these to verify students read the case carefully*
+
+::: {.spaced-list}
+1. What is Susan Chen's job, and what is her boss Matthew Lok's position on ESG integration?
+
+2. Who founded CLP, and what family has retained control to this day?
+
+3. What are the two HK electricity suppliers, and how do they divide the market geographically?
+
+4. What does the SCA allow CLPHK and HKE to earn as a permitted return on general investments? What is the higher rate, and for what type of energy?
+
+5. What year did HK ban new coal-fired generating units, and by when were existing coal units directed to retire?
+
+6. What was CLP's first low-emission power project, where is it located, and approximately what share of HK's energy needs does it supply?
+:::
+
+---
+
+## Fact-Check Questions (7–12) {.smaller}
+
+::: {.spaced-list}
+7. What is CLP's "Climate Vision 2050," and what specific carbon intensity target does it set?
+
+8. According to Exhibit 4, what was coal's share of CLP's total generation capacity in 2014? What were CLP's 2020 targets for non-carbon emitting and renewable energy?
+
+9. Which international sustainability indexes is CLP included in that its peers HKE and HKCG are NOT?
+
+10. What award did CLP win in 2010 related to sustainability?
+
+11. According to the materiality matrix framework (Exhibit 10), what two dimensions are plotted, and what does the "focus area" represent?
+
+12. What are the two main analytical tools Susan plans to use to identify material ESG KPIs (Exhibits 9A and 9B)?
+:::
+
+---
+
+## Challenging Questions (1–4) {.smaller}
+
+*Use these to push thinking and inspire debate*
+
+::: {.spaced-list}
+1. **The market pricing puzzle.** Susan believes ESG is "not yet priced in." Under what conditions would that be true? What is special about CLP's situation that might justify Susan's view?
+
+2. **Materiality is industry-specific.** Why is governance *not* a key ESG driver for utilities, while it might be critical for a bank or pharma company? What features of the utility business model make environmental and community KPIs more material?
+
+3. **The double-counting problem.** Adjusting both WACC and cash flows for ESG counts the effect twice. Draw a clean conceptual line: what belongs in the cash flow approach vs. the WACC approach?
+
+4. **Whose ESG score?** Bloomberg gives CLP a high ESG disclosure score; Reuters might not. Is ESG disclosure the same as ESG performance? What does this tell you about investing based on ESG data?
+:::
+
+---
+
+## Challenging Questions (5–8) {.smaller}
+
+::: {.spaced-list}
+5. **The green washing risk.** How can an equity analyst distinguish genuine ESG improvements that affect firm value from mere reporting and reputational signaling? What tests or evidence would you look for?
+
+6. **Regulatory dependency.** CLP's permitted return is capped at 9.99% under the SCA, due for renewal in 2018. How does the regulated structure change the calculus for ESG investment compared to an unregulated firm? Could a regulator force ESG improvements even without an analyst identifying ESG value?
+
+7. **The nuclear dilemma.** Nuclear gives CLP low emissions and low marginal cost, but fell from favor after Fukushima (2011). Is nuclear an ESG asset or liability? How does this illustrate the challenge of aggregating E, S, and G into a single score?
+
+8. **Causality vs. correlation.** CLP's stock price rose significantly in 2016 vs. the Hang Seng Index. How much was due to ESG? How would you design a study to isolate the ESG contribution from firm-specific and market-wide factors?
+:::
+
+---
+
+## What Happened in 2016? {.smaller}
+
+::: {.keybox}
+**CLP's share price rose significantly in 2016, outperforming the Hang Seng Index** — consistent with the case's "buy" recommendation based on ESG-adjusted valuation
+:::
+
+**Discussion questions for closing:**
+
+- How much of CLP's 2016 outperformance was due to ESG factors, vs. macroeconomic or sector-wide shifts?
+- To isolate ESG: compare CLP vs. HKE (similar regulatory environment but lower ESG score) during the same period
+- Also compare against S&P 500 and HSI to separate market beta from company-specific alpha
+
+**What we cannot conclude from one data point:**
+
+- CLP outperformed in 2016, but this does not *prove* that ESG caused the outperformance
+- A rigorous answer requires a controlled, multi-company, multi-period study
+
+::: {.footnote}
+*TN Exhibit 9: CLP share price vs. Hang Seng Index, 2016–2017 — Source: Thomson Reuters*
+:::
+
+---
+
+## Key Takeaways
+
+**From the case:**
+
+- ESG factors *can* be identified, prioritized, and incorporated into formal valuation — Susan is right, Matthew is wrong
+- **Materiality is industry-specific** — for utilities, environmental and community KPIs dominate; governance is secondary
+- The **materiality matrix** is a practical tool for cutting through ESG data overabundance
+- CLP is a **clear ESG leader** in the HK utility sector — and appears undervalued at case date
+
+**Methodological lessons:**
+
+- Choose **one** ESG integration method (cash flows OR WACC) — never both
+- **Sensitivity analysis** is essential — the WACC adjustment magnitude is inherently subjective
+- **Disclosure ≠ performance** — ESG scores depend heavily on data provider methodology
+
+::: {.highlightbox}
+The Paris Agreement created a structural shift in investor expectations. Analysts who can quantify ESG materiality will identify opportunities that others miss.
+:::
