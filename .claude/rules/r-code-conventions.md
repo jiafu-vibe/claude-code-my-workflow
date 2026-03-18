@@ -34,12 +34,12 @@ paths:
 ## 4. Visual Identity
 
 ```r
-# --- Your institutional palette ---
-primary_blue  <- "#012169"
-primary_gold  <- "#f2a900"
-accent_gray   <- "#525252"
-positive_green <- "#15803d"
-negative_red  <- "#b91c1c"
+# --- Publication-quality neutral palette ---
+primary_blue  <- "#2C3E50"   # Dark slate — headers, titles
+primary_red   <- "#E74C3C"   # Warm red — emphasis, highlights
+accent_gray   <- "#7F8C8D"   # Mid gray — secondary elements
+positive_green <- "#27AE60"  # Green — positive annotations
+negative_red  <- "#C0392B"   # Deep red — negative annotations
 ```
 
 ### Custom Theme

@@ -33,14 +33,18 @@ When you modify a Beamer `.tex` file, you MUST also apply the equivalent change 
 
 | Beamer | Quarto Equivalent |
 | ------ | ----------------- |
-| `\muted{text}` | `[text]{style="color: #525252;"}` |
-| `\key{text}` | `[**text**]{.emorygold}` |
+| `\muted{text}` | `[text]{style="color: #7F8C8D;"}` |
+| `\key{text}` | `[**text**]{.highlight}` |
 | `\textcolor{positive}{text}` | `[text]{.positive}` |
 | `\textcolor{negative}{text}` | `[text]{.negative}` |
 | `\item text` | `- text` |
 | `\begin{highlightbox}` | `::: {.highlightbox}` |
 | `\begin{methodbox}` | `::: {.methodbox}` |
 | `$formula$` | `$formula$` (same) |
+
+<!-- Add your own custom LaTeX command → Quarto class mappings as you develop your theme.
+     Example: \mybox{text} → [text]{.mybox}
+     Define corresponding CSS classes in your Quarto theme SCSS file. -->
 
 ## When NOT to Sync
 

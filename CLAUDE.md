@@ -5,8 +5,8 @@
      Keep this file under ~150 lines — Claude loads it every session.
      See the guide at docs/workflow-guide.html for full documentation. -->
 
-**Project:** [YOUR PROJECT NAME]
-**Institution:** [YOUR INSTITUTION]
+**Project:** My Research Projects
+**Institution:** Independent Researcher
 **Branch:** main
 
 ---
@@ -56,6 +56,12 @@ TEXINPUTS=../Preambles:$TEXINPUTS xelatex -interaction=nonstopmode file.tex
 
 # Quality score
 python scripts/quality_score.py Quarto/file.qmd
+
+# Python (run scripts)
+python scripts/your_script.py
+
+# R (run scripts)
+Rscript scripts/your_script.R
 ```
 
 ---
@@ -130,7 +136,10 @@ python scripts/quality_score.py Quarto/file.qmd
 
 ## Current Project State
 
+<!-- Add a row here for each lecture/presentation as you create them.
+     Example: | 1: Intro to DiD | `Slides/Lecture01_DiD.tex` | `Quarto/Lecture1_DiD.qmd` | Parallel trends, ATT |
+     Leave this table empty until you have actual files. -->
+
 | Lecture | Beamer | Quarto | Key Content |
 |---------|--------|--------|-------------|
-| 1: [Topic] | `Lecture01_Topic.tex` | `Lecture1_Topic.qmd` | [Brief description] |
-| 2: [Topic] | `Lecture02_Topic.tex` | -- | [Brief description] |
+| (none yet) | -- | -- | -- |
