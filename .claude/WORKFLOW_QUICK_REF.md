@@ -48,15 +48,13 @@ Repeat
 
 ---
 
-## Non-Negotiables (Customize These)
+## Non-Negotiables
 
-<!-- Replace with YOUR project's locked-in preferences -->
-
-- [YOUR PATH CONVENTION] (e.g., `here::here()` for R, relative paths for LaTeX)
-- [YOUR SEED CONVENTION] (e.g., `set.seed()` once at top for stochastic code)
-- [YOUR FIGURE STANDARDS] (e.g., white bg, 300 DPI, custom theme)
-- [YOUR COLOR PALETTE] (e.g., institutional colors)
-- [YOUR TOLERANCE THRESHOLDS] (e.g., 1e-6 for point estimates)
+- **Path convention:** `here::here()` in R; `pathlib.Path(__file__).parent` in Python; relative paths in LaTeX
+- **Seed convention:** `set.seed(YYYYMMDD)` once at top of each stochastic script
+- **Figure standards:** 300 DPI PNG, white or transparent background, consistent theme per project
+- **Color palette:** publication-quality neutrals (`#2C3E50`, `#E74C3C`) — no institutional branding
+- **Tolerance thresholds:** point estimates < 1e-4, standard errors < 1e-3 (when replicating)
 
 ---
 
