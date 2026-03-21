@@ -72,6 +72,7 @@ Rscript scripts/your_script.R
 | Command | What It Does |
 |---------|-------------|
 | `/literature` | 将文献学术内容存入 literature.md |
+| `/reference` | 将文献引用信息存入 reference.md |
 | `/commit [msg]` | Stage, commit, PR, merge |
 | `/proofread [file]` | Grammar/typo/overflow review |
 | `/deploy [file]` | Render Quarto + sync to docs/ |
