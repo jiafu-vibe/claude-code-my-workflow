@@ -58,3 +58,27 @@ Two parallel goals in this session:
 - User may want to add their own institution branding to `emory-clean.scss` (rename from Emory colors)
 - Part B of the case (quantitative DCF work) could become a separate exercise sheet or follow-up deck
 - PDFs (`clp.pdf`, `clptn.pdf`) are in project root — consider moving to `master_supporting_docs/`
+
+---
+
+## Session Continuation (2026-03-21)
+
+### Additional work completed
+
+- **Stata PATH setup:** Added `stata-mp` to `~/.zshrc` via `/Applications/Stata/StataMP.app/Contents/MacOS`; verified in fresh shell
+- **Stata user skill:** Created `~/.claude/skills/stata.md` (user-level, available across all projects) covering CLI usage, do-file templates, full documentation map for all 35 Stata 17 manuals, and token-cheap PDF lookup workflows using `pdfgrep`, `pdfplumber`, and `pandoc`
+- **Fact-checking:** Verified SCA return rates (9.99% general, 11% renewable) and Daya Bay figures directly from `clp.pdf`; corrected an overreach in the Daya Bay interpretation
+- **Skill inventory:** Listed all 23 skills (1 user-level, 22 project-level)
+- **Desktop folders:** Created `~/Desktop/data/` and `~/Desktop/papers/` for upcoming data exploration and paper reading workflows
+- **Decided NOT to convert stata.md to slash command** — open-ended data exploration doesn't need a fixed workflow; the reference skill is sufficient
+
+### Open / next steps
+
+- User will drop datasets into `~/Desktop/data/` for Stata-based empirical exploration
+- User will drop papers into `~/Desktop/papers/` for reading/analysis
+- Consider setting up a web search MCP (Brave or Tavily) for current events lookups
+
+
+---
+**Context compaction (auto) at 14:46**
+Check git log and quality_reports/plans/ for current state.
