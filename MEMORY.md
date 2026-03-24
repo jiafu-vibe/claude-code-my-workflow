@@ -63,6 +63,16 @@ When a mistake is corrected, append a `[LEARN:category]` entry below.
 
 [LEARN:memory] Post-merge hooks prompt reflection, don't auto-append → user maintains control while building habit.
 
+## Empirical Methods
+
+[LEARN:empirical] Interaction and split-sample heterogeneity tests must be run as two SEPARATE, INTERNALLY CONSISTENT sets — never mixed. Set A = all moderators via interaction (post × mod_z); Set B = all moderators via median/binary split. Mixed output confuses interpretation and table structure.
+
+[LEARN:empirical] Interaction approach has low statistical power under region-level clustered SEs. Expect mostly null interaction coefficients even when split-sample shows clear heterogeneity. Both sets are informative: interaction null + split-sample significant = underpowered continuous test, not absence of effect.
+
+[LEARN:empirical] In survey-event timing designs (RDD-style): narrower window → larger point estimate (cleaner treatment) but larger SE (fewer obs). Report all window widths. The primary window should be the one with sufficient N and clean balance, typically ±15d.
+
+[LEARN:empirical] Baron-Kenny proportion mediated = (b1 − b3_post) / b1 × 100. A negative value means inconsistent mediation (suppression), not absence of mediation. Always check Step 2 direction before interpreting mediation.
+
 ## Meta-Governance
 
 [LEARN:meta] Repository dual nature requires explicit governance: what's generic (commit) vs specific (gitignore) → prevents template pollution.
