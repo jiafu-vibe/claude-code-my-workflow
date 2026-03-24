@@ -56,3 +56,8 @@
 - `sclmeet` result is clean — could extend to mechanism analysis (which social activities declined most?)
 - Heterogeneity finding (income stress → larger stflife improvement) is counter-intuitive; deserves deeper investigation
 - Could add ESS11 (2022/23) to test pandemic recovery patterns
+
+
+---
+**Context compaction (auto) at 15:37**
+Check git log and quality_reports/plans/ for current state.
