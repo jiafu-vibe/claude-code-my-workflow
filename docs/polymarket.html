@@ -1,0 +1,2574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jiafu's Polymarket Arbitrage Scanner</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0a0e17; color: #c8d6e5;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px; line-height: 1.6; min-height: 100vh;
+  }
+  a { color: #00ff88; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+
+  .header {
+    text-align: center; padding: 30px 0 20px;
+    border-bottom: 1px solid #1a2035; margin-bottom: 24px;
+  }
+  .header h1 { font-size: 28px; font-weight: 700; color: #00ff88; letter-spacing: 2px; text-transform: uppercase; }
+  .header .subtitle { color: #5a6a80; font-size: 12px; margin-top: 6px; }
+  .header .timestamp { color: #ffb84d; font-size: 11px; margin-top: 10px; }
+
+  .stats-bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-bottom: 28px; }
+  .stat-card { background: #111827; border: 1px solid #1e293b; border-radius: 8px; padding: 16px 20px; text-align: center; }
+  .stat-card .label { color: #5a6a80; font-size: 10px; text-transform: uppercase; letter-spacing: 1px; }
+  .stat-card .value { font-size: 26px; font-weight: 700; color: #00ff88; margin-top: 4px; }
+  .stat-card .value.warn { color: #ffb84d; }
+  .stat-card .value.hot { color: #ff6b6b; }
+
+  .tabs { display: flex; gap: 0; border-bottom: 2px solid #1a2035; }
+  .tab {
+    padding: 12px 24px; cursor: pointer; color: #5a6a80;
+    font-size: 12px; font-weight: 500; letter-spacing: 0.5px;
+    border-bottom: 2px solid transparent; margin-bottom: -2px;
+    transition: all 0.2s; user-select: none;
+  }
+  .tab:hover { color: #c8d6e5; }
+  .tab.active { color: #00ff88; border-bottom-color: #00ff88; }
+  .tab-content { display: none; padding-top: 20px; }
+  .tab-content.active { display: block; }
+
+  table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+  th {
+    text-align: left; padding: 10px 14px; font-size: 10px;
+    text-transform: uppercase; letter-spacing: 1px; color: #5a6a80;
+    border-bottom: 1px solid #1a2035; font-weight: 600;
+  }
+  td { padding: 12px 14px; border-bottom: 1px solid #111827; font-size: 12px; }
+  tr:hover { background: #111827; }
+
+  .tag {
+    display: inline-block; padding: 2px 8px; border-radius: 4px;
+    font-size: 10px; font-weight: 600; letter-spacing: 0.5px;
+  }
+  .tag-overbought { background: rgba(255,107,107,0.15); color: #ff6b6b; border: 1px solid rgba(255,107,107,0.3); }
+  .tag-underbought { background: rgba(0,255,136,0.1); color: #00ff88; border: 1px solid rgba(0,255,136,0.3); }
+  .tag-multi { background: rgba(99,179,237,0.1); color: #63b3ed; border: 1px solid rgba(99,179,237,0.3); }
+  .tag-binary { background: rgba(160,174,192,0.1); color: #a0aec0; border: 1px solid rgba(160,174,192,0.3); }
+  .tag-politics { background: rgba(159,122,234,0.1); color: #9f7aea; }
+  .tag-sports { background: rgba(72,187,120,0.1); color: #48bb78; }
+  .tag-entertainment { background: rgba(237,137,54,0.1); color: #ed8936; }
+  .tag-crypto { background: rgba(246,224,94,0.1); color: #f6e05e; }
+  .tag-geopolitics { background: rgba(252,129,129,0.1); color: #fc8181; }
+  .tag-economics { background: rgba(99,179,237,0.1); color: #63b3ed; }
+  .tag-other { background: rgba(160,174,192,0.1); color: #a0aec0; }
+
+  .spread-positive { color: #ff6b6b; font-weight: 600; }
+  .spread-negative { color: #00ff88; font-weight: 600; }
+
+  .strategy { font-size: 11px; color: #8899aa; margin-top: 4px; font-style: italic; }
+
+  .arb-card {
+    background: #111827; border: 1px solid #1e293b;
+    border-radius: 8px; padding: 20px; margin-bottom: 16px;
+  }
+  .arb-card:hover { border-color: #2d3a4f; }
+  .arb-card-header {
+    display: flex; justify-content: space-between;
+    align-items: flex-start; margin-bottom: 12px;
+  }
+  .arb-card-title { font-size: 15px; font-weight: 600; color: #e2e8f0; }
+  .arb-card-spread { font-size: 20px; font-weight: 700; }
+  .arb-card-meta {
+    display: flex; gap: 16px; font-size: 11px;
+    color: #5a6a80; margin-bottom: 12px; flex-wrap: wrap;
+  }
+  .outcomes-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 8px; margin: 12px 0;
+  }
+  .outcome-chip {
+    background: #0d1321; border: 1px solid #1a2035;
+    border-radius: 6px; padding: 8px 12px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .outcome-name { color: #a0aec0; font-size: 11px; }
+  .outcome-price { color: #e2e8f0; font-weight: 600; font-size: 12px; }
+
+  .sum-line {
+    margin-top: 12px; padding-top: 12px;
+    border-top: 1px dashed #1a2035;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  .settlement-badge {
+    display: inline-block; background: rgba(99,179,237,0.1);
+    border: 1px solid rgba(99,179,237,0.3); color: #63b3ed;
+    padding: 4px 12px; border-radius: 4px;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.5px;
+  }
+
+  .info-box {
+    background: #111827; border: 1px solid #1e293b;
+    border-left: 3px solid #00ff88; border-radius: 4px;
+    padding: 16px 20px; margin-bottom: 24px;
+    font-size: 12px; color: #8899aa; line-height: 1.8;
+  }
+  .info-box h3 {
+    color: #00ff88; font-size: 12px; margin-bottom: 8px;
+    text-transform: uppercase; letter-spacing: 1px;
+  }
+
+  .disclaimer {
+    text-align: center; padding: 24px; margin-top: 32px;
+    border-top: 1px solid #1a2035; color: #3a4a5a;
+    font-size: 10px; line-height: 1.8;
+  }
+
+  @media (max-width: 768px) {
+    .stats-bar { grid-template-columns: repeat(2, 1fr); }
+    .tabs { flex-wrap: wrap; }
+    .outcomes-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <h1>Jiafu's Polymarket Arbitrage Scanner</h1>
+    <div class="subtitle">by Jiafu An &mdash; Multi-Outcome Spread Detection &amp; Market Intelligence</div>
+    <div class="timestamp">Last scan: Mar 29, 2026 10:50 AM</div>
+  </div>
+
+  <div class="stats-bar">
+    <div class="stat-card">
+      <div class="label">Events Scanned</div>
+      <div class="value">2000</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Multi-Outcome</div>
+      <div class="value warn">1525</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Total Volume</div>
+      <div class="value warn">$5.7B</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Arb Opportunities</div>
+      <div class="value hot">35</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Data Source</div>
+      <div class="value" style="font-size:12px; color:#63b3ed;">Gamma API</div>
+    </div>
+  </div>
+
+  <div class="info-box">
+    <h3>How Arbitrage Works on Polymarket</h3>
+    In multi-outcome markets, each outcome trades as an independent YES/NO contract.
+    Since exactly one outcome will occur, the sum of all YES prices should equal 1.00.<br>
+    <strong style="color:#ff6b6b">Sum &gt; 1.00 = OVERBOUGHT</strong> &mdash; Sell all YES positions to lock in spread as profit.<br>
+    <strong style="color:#00ff88">Sum &lt; 1.00 = UNDERBOUGHT</strong> &mdash; Buy all YES positions to lock in spread as profit.<br>
+    Profitable only when spread &gt; transaction fees (~1&ndash;2%).
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('arb')">&#9889; Arbitrage (35)</div>
+    <div class="tab" onclick="switchTab('trending')">&#128293; Trending Multi</div>
+    <div class="tab" onclick="switchTab('top')">&#128202; Top Markets</div>
+    <div class="tab" onclick="switchTab('scanner')">&#128269; Spread Scanner</div>
+  </div>
+
+  <div class="tab-content active" id="tab-arb">
+    
+    <div class="arb-card" style="border-color: #ff6b6b44;">
+      <div class="arb-card-header">
+        <div>
+          <a href="https://polymarket.com/event/highest-temperature-in-seoul-on-march-29-2026" class="arb-card-title">Highest temperature in Seoul on March 29?</a>
+          <span class="tag tag-overbought" style="margin-left:10px">OVERBOUGHT</span>
+          <span class="settlement-badge" style="margin-left:8px">Settles: Mar 29, 2026</span>
+        </div>
+        <div class="arb-card-spread spread-positive">+3.2%</div>
+      </div>
+      <div class="arb-card-meta">
+        <span><span class="tag tag-other">Other</span></span>
+        <span>Today remaining</span>
+        <span>Volume: $401K</span>
+        <span>Liquidity: $598K</span>
+        <span>11 outcomes</span>
+      </div>
+      <div class="outcomes-grid">
+        <div class="outcome-chip"><span class="outcome-name">17°C or higher</span><span class="outcome-price">84.8%</span></div>
+<div class="outcome-chip"><span class="outcome-name">16°C</span><span class="outcome-price">18.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">7°C or below</span><span class="outcome-price">0.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">8°C</span><span class="outcome-price">0.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">9°C</span><span class="outcome-price">0.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">10°C</span><span class="outcome-price">0.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">11°C</span><span class="outcome-price">0.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">12°C</span><span class="outcome-price">0.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">13°C</span><span class="outcome-price">0.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">14°C</span><span class="outcome-price">0.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">15°C</span><span class="outcome-price">0.1%</span></div>
+
+      </div>
+      <div class="sum-line">
+        <span>YES Sum: <strong style="color:#ff6b6b">1.032</strong></span>
+        <span class="strategy">Strategy: Sell all YES positions — ~1.7% profit after fees</span>
+      </div>
+    </div>
+
+    <div class="arb-card" style="border-color: #ff6b6b22;">
+      <div class="arb-card-header">
+        <div>
+          <a href="https://polymarket.com/event/elon-musk-of-tweets-march-27-april-3" class="arb-card-title">Elon Musk # tweets March 27 - April 3, 2026?</a>
+          <span class="tag tag-overbought" style="margin-left:10px">OVERBOUGHT</span>
+          <span class="settlement-badge" style="margin-left:8px">Settles: Apr 03, 2026</span>
+        </div>
+        <div class="arb-card-spread spread-positive">+2.4%</div>
+      </div>
+      <div class="arb-card-meta">
+        <span><span class="tag tag-other">Other</span></span>
+        <span>5 days remaining</span>
+        <span>Volume: $8.3M</span>
+        <span>Liquidity: $1.2M</span>
+        <span>30 outcomes</span>
+      </div>
+      <div class="outcomes-grid">
+        <div class="outcome-chip"><span class="outcome-name">240-259</span><span class="outcome-price">15.4%</span></div>
+<div class="outcome-chip"><span class="outcome-name">260-279</span><span class="outcome-price">15.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">280-299</span><span class="outcome-price">12.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">220-239</span><span class="outcome-price">12.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">300-319</span><span class="outcome-price">10.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">320-339</span><span class="outcome-price">7.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">200-219</span><span class="outcome-price">7.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">340-359</span><span class="outcome-price">6.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">180-199</span><span class="outcome-price">3.4%</span></div>
+<div class="outcome-chip"><span class="outcome-name">360-379</span><span class="outcome-price">3.3%</span></div>
+<div class="outcome-chip"><span class="outcome-name">380-399</span><span class="outcome-price">2.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">160-179</span><span class="outcome-price">1.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">+18 others</span><span class="outcome-price">~5.5%</span></div>
+
+      </div>
+      <div class="sum-line">
+        <span>YES Sum: <strong style="color:#ff6b6b">1.024</strong></span>
+        <span class="strategy">Strategy: Sell all YES positions — marginal ~0.9% after fees</span>
+      </div>
+    </div>
+
+    <div class="arb-card" style="border-color: #1e293b;">
+      <div class="arb-card-header">
+        <div>
+          <a href="https://polymarket.com/event/2026-ncaa-tournament-winner" class="arb-card-title">2026 NCAA Tournament Winner</a>
+          <span class="tag tag-overbought" style="margin-left:10px">OVERBOUGHT</span>
+          <span class="settlement-badge" style="margin-left:8px">Settles: Apr 04, 2026</span>
+        </div>
+        <div class="arb-card-spread spread-positive">+0.7%</div>
+      </div>
+      <div class="arb-card-meta">
+        <span><span class="tag tag-other">Other</span></span>
+        <span>5 days remaining</span>
+        <span>Volume: $22.6M</span>
+        <span>Liquidity: $854K</span>
+        <span>90 outcomes</span>
+      </div>
+      <div class="outcomes-grid">
+        <div class="outcome-chip"><span class="outcome-name">Arizona</span><span class="outcome-price">31.9%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Michigan</span><span class="outcome-price">22.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Duke</span><span class="outcome-price">21.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Illinois</span><span class="outcome-price">15.6%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Connecticut</span><span class="outcome-price">5.3%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Tennessee</span><span class="outcome-price">2.7%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Purdue</span><span class="outcome-price">1.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Iowa</span><span class="outcome-price">0.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Florida</span><span class="outcome-price">0.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Alabama</span><span class="outcome-price">0.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Michigan State</span><span class="outcome-price">0.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Kentucky</span><span class="outcome-price">0.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">+78 others</span><span class="outcome-price">~0.0%</span></div>
+
+      </div>
+      <div class="sum-line">
+        <span>YES Sum: <strong style="color:#ff6b6b">1.007</strong></span>
+        <span class="strategy">Strategy: Spread near fee threshold — monitor for widening</span>
+      </div>
+    </div>
+
+    <div class="arb-card" style="border-color: #ff6b6b44;">
+      <div class="arb-card-header">
+        <div>
+          <a href="https://polymarket.com/event/elon-musk-of-tweets-march-31-april-7" class="arb-card-title">Elon Musk # tweets March 31 - April 7, 2026?</a>
+          <span class="tag tag-overbought" style="margin-left:10px">OVERBOUGHT</span>
+          <span class="settlement-badge" style="margin-left:8px">Settles: Apr 07, 2026</span>
+        </div>
+        <div class="arb-card-spread spread-positive">+5.4%</div>
+      </div>
+      <div class="arb-card-meta">
+        <span><span class="tag tag-other">Other</span></span>
+        <span>9 days remaining</span>
+        <span>Volume: $2.1M</span>
+        <span>Liquidity: $1.1M</span>
+        <span>30 outcomes</span>
+      </div>
+      <div class="outcomes-grid">
+        <div class="outcome-chip"><span class="outcome-name">260-279</span><span class="outcome-price">12.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">300-319</span><span class="outcome-price">11.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">240-259</span><span class="outcome-price">11.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">280-299</span><span class="outcome-price">11.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">320-339</span><span class="outcome-price">10.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">340-359</span><span class="outcome-price">8.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">360-379</span><span class="outcome-price">7.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">220-239</span><span class="outcome-price">6.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">200-219</span><span class="outcome-price">5.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">380-399</span><span class="outcome-price">4.7%</span></div>
+<div class="outcome-chip"><span class="outcome-name">400-419</span><span class="outcome-price">3.6%</span></div>
+<div class="outcome-chip"><span class="outcome-name">420-439</span><span class="outcome-price">2.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">+18 others</span><span class="outcome-price">~9.2%</span></div>
+
+      </div>
+      <div class="sum-line">
+        <span>YES Sum: <strong style="color:#ff6b6b">1.054</strong></span>
+        <span class="strategy">Strategy: Sell all YES positions — ~3.9% profit after fees</span>
+      </div>
+    </div>
+
+    <div class="arb-card" style="border-color: #1e293b;">
+      <div class="arb-card-header">
+        <div>
+          <a href="https://polymarket.com/event/hungary-parliamentary-election-winner" class="arb-card-title">Hungary Parliamentary Election Winner</a>
+          <span class="tag tag-underbought" style="margin-left:10px">UNDERBOUGHT</span>
+          <span class="settlement-badge" style="margin-left:8px">Settles: Apr 12, 2026</span>
+        </div>
+        <div class="arb-card-spread spread-negative">-0.5%</div>
+      </div>
+      <div class="arb-card-meta">
+        <span><span class="tag tag-politics">Politics</span></span>
+        <span>13 days remaining</span>
+        <span>Volume: $48.8M</span>
+        <span>Liquidity: $705K</span>
+        <span>37 outcomes</span>
+      </div>
+      <div class="outcomes-grid">
+        <div class="outcome-chip"><span class="outcome-name">TISZA</span><span class="outcome-price">65.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Fidesz-KDNP</span><span class="outcome-price">33.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Momentum</span><span class="outcome-price">0.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">DK</span><span class="outcome-price">0.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">LMP</span><span class="outcome-price">0.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">MSZP</span><span class="outcome-price">0.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Mi Hazánk</span><span class="outcome-price">0.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Párbeszéd</span><span class="outcome-price">0.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Jobbik</span><span class="outcome-price">0.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">KDNP</span><span class="outcome-price">0.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Other</span><span class="outcome-price">0.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Party A</span><span class="outcome-price">0.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">+25 others</span><span class="outcome-price">~0.0%</span></div>
+
+      </div>
+      <div class="sum-line">
+        <span>YES Sum: <strong style="color:#00ff88">0.995</strong></span>
+        <span class="strategy">Strategy: Spread near fee threshold — monitor for widening</span>
+      </div>
+    </div>
+
+    <div class="arb-card" style="border-color: #ff6b6b22;">
+      <div class="arb-card-header">
+        <div>
+          <a href="https://polymarket.com/event/peru-presidential-election-winner" class="arb-card-title">Peru Presidential Election Winner</a>
+          <span class="tag tag-overbought" style="margin-left:10px">OVERBOUGHT</span>
+          <span class="settlement-badge" style="margin-left:8px">Settles: Apr 12, 2026</span>
+        </div>
+        <div class="arb-card-spread spread-positive">+2.4%</div>
+      </div>
+      <div class="arb-card-meta">
+        <span><span class="tag tag-politics">Politics</span></span>
+        <span>13 days remaining</span>
+        <span>Volume: $4.1M</span>
+        <span>Liquidity: $628K</span>
+        <span>49 outcomes</span>
+      </div>
+      <div class="outcomes-grid">
+        <div class="outcome-chip"><span class="outcome-name">Rafael López Aliaga</span><span class="outcome-price">37.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Keiko Fujimori</span><span class="outcome-price">16.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Roberto Sánchez Palomino</span><span class="outcome-price">12.8%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Alfonso López Chau</span><span class="outcome-price">12.3%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Jorge Nieto</span><span class="outcome-price">7.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Carlos Álvarez</span><span class="outcome-price">6.2%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Wolfgang Grozo</span><span class="outcome-price">1.6%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Ricardo Belmont</span><span class="outcome-price">1.2%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Marisol Pérez Tello</span><span class="outcome-price">0.9%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Enrique Valderrama</span><span class="outcome-price">0.8%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Carlos Espá</span><span class="outcome-price">0.8%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Yonhy Lescano</span><span class="outcome-price">0.7%</span></div>
+<div class="outcome-chip"><span class="outcome-name">+37 others</span><span class="outcome-price">~4.2%</span></div>
+
+      </div>
+      <div class="sum-line">
+        <span>YES Sum: <strong style="color:#ff6b6b">1.024</strong></span>
+        <span class="strategy">Strategy: Sell all YES positions — marginal ~0.9% after fees</span>
+      </div>
+    </div>
+
+    <div class="arb-card" style="border-color: #ff6b6b22;">
+      <div class="arb-card-header">
+        <div>
+          <a href="https://polymarket.com/event/augusta-national-invitational-winner" class="arb-card-title">Augusta National Invitational - Winner </a>
+          <span class="tag tag-overbought" style="margin-left:10px">OVERBOUGHT</span>
+          <span class="settlement-badge" style="margin-left:8px">Settles: Apr 13, 2026</span>
+        </div>
+        <div class="arb-card-spread spread-positive">+2.9%</div>
+      </div>
+      <div class="arb-card-meta">
+        <span><span class="tag tag-other">Other</span></span>
+        <span>14 days remaining</span>
+        <span>Volume: $60.0M</span>
+        <span>Liquidity: $4.2M</span>
+        <span>102 outcomes</span>
+      </div>
+      <div class="outcomes-grid">
+        <div class="outcome-chip"><span class="outcome-name">Scottie Scheffler</span><span class="outcome-price">15.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Rory McIlroy</span><span class="outcome-price">7.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Bryson Dechambeau</span><span class="outcome-price">7.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Jon Rahm</span><span class="outcome-price">6.6%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Ludvig Aberg</span><span class="outcome-price">5.2%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Xander Schauffele</span><span class="outcome-price">5.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Matt Fitzpatrick</span><span class="outcome-price">4.3%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Cameron Young</span><span class="outcome-price">3.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Tommy Fleetwood</span><span class="outcome-price">2.9%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Justin Rose</span><span class="outcome-price">2.7%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Hideki Matsuyama</span><span class="outcome-price">2.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Jordan Spieth</span><span class="outcome-price">2.3%</span></div>
+<div class="outcome-chip"><span class="outcome-name">+90 others</span><span class="outcome-price">~37.5%</span></div>
+
+      </div>
+      <div class="sum-line">
+        <span>YES Sum: <strong style="color:#ff6b6b">1.029</strong></span>
+        <span class="strategy">Strategy: Sell all YES positions — marginal ~1.4% after fees</span>
+      </div>
+    </div>
+
+    <div class="arb-card" style="border-color: #ff6b6b22;">
+      <div class="arb-card-header">
+        <div>
+          <a href="https://polymarket.com/event/eurovision-winner-2026" class="arb-card-title">Eurovision Winner 2026</a>
+          <span class="tag tag-overbought" style="margin-left:10px">OVERBOUGHT</span>
+          <span class="settlement-badge" style="margin-left:8px">Settles: May 16, 2026</span>
+        </div>
+        <div class="arb-card-spread spread-positive">+1.8%</div>
+      </div>
+      <div class="arb-card-meta">
+        <span><span class="tag tag-entertainment">Entertainment</span></span>
+        <span>47 days remaining</span>
+        <span>Volume: $46.7M</span>
+        <span>Liquidity: $7.4M</span>
+        <span>50 outcomes</span>
+      </div>
+      <div class="outcomes-grid">
+        <div class="outcome-chip"><span class="outcome-name">Finland</span><span class="outcome-price">35.4%</span></div>
+<div class="outcome-chip"><span class="outcome-name">France</span><span class="outcome-price">12.7%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Denmark</span><span class="outcome-price">11.6%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Australia</span><span class="outcome-price">8.2%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Greece</span><span class="outcome-price">6.7%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Israel</span><span class="outcome-price">3.9%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Sweden</span><span class="outcome-price">3.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Italy</span><span class="outcome-price">2.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Ukraine</span><span class="outcome-price">2.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Romania</span><span class="outcome-price">1.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Malta</span><span class="outcome-price">1.2%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Czechia</span><span class="outcome-price">1.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">+38 others</span><span class="outcome-price">~11.6%</span></div>
+
+      </div>
+      <div class="sum-line">
+        <span>YES Sum: <strong style="color:#ff6b6b">1.018</strong></span>
+        <span class="strategy">Strategy: Sell all YES positions — marginal ~0.3% after fees</span>
+      </div>
+    </div>
+
+    <div class="arb-card" style="border-color: #ff6b6b44;">
+      <div class="arb-card-header">
+        <div>
+          <a href="https://polymarket.com/event/eurovision-2026-televote-winner" class="arb-card-title">Eurovision 2026: Televote Winner</a>
+          <span class="tag tag-overbought" style="margin-left:10px">OVERBOUGHT</span>
+          <span class="settlement-badge" style="margin-left:8px">Settles: May 16, 2026</span>
+        </div>
+        <div class="arb-card-spread spread-positive">+3.0%</div>
+      </div>
+      <div class="arb-card-meta">
+        <span><span class="tag tag-entertainment">Entertainment</span></span>
+        <span>47 days remaining</span>
+        <span>Volume: $4.6M</span>
+        <span>Liquidity: $685K</span>
+        <span>50 outcomes</span>
+      </div>
+      <div class="outcomes-grid">
+        <div class="outcome-chip"><span class="outcome-name">Israel</span><span class="outcome-price">32.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Greece</span><span class="outcome-price">18.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Finland</span><span class="outcome-price">18.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">France</span><span class="outcome-price">5.2%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Italy</span><span class="outcome-price">5.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Ukraine</span><span class="outcome-price">4.2%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Moldova</span><span class="outcome-price">3.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Romania</span><span class="outcome-price">2.4%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Sweden</span><span class="outcome-price">1.7%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Denmark</span><span class="outcome-price">1.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Cyprus</span><span class="outcome-price">0.7%</span></div>
+<div class="outcome-chip"><span class="outcome-name">San Marino</span><span class="outcome-price">0.7%</span></div>
+<div class="outcome-chip"><span class="outcome-name">+38 others</span><span class="outcome-price">~10.8%</span></div>
+
+      </div>
+      <div class="sum-line">
+        <span>YES Sum: <strong style="color:#ff6b6b">1.030</strong></span>
+        <span class="strategy">Strategy: Sell all YES positions — ~1.5% profit after fees</span>
+      </div>
+    </div>
+
+    <div class="arb-card" style="border-color: #ff6b6b44;">
+      <div class="arb-card-header">
+        <div>
+          <a href="https://polymarket.com/event/eurovision-2026-jury-winner" class="arb-card-title">Eurovision 2026: Jury Winner</a>
+          <span class="tag tag-overbought" style="margin-left:10px">OVERBOUGHT</span>
+          <span class="settlement-badge" style="margin-left:8px">Settles: May 16, 2026</span>
+        </div>
+        <div class="arb-card-spread spread-positive">+5.0%</div>
+      </div>
+      <div class="arb-card-meta">
+        <span><span class="tag tag-entertainment">Entertainment</span></span>
+        <span>47 days remaining</span>
+        <span>Volume: $597K</span>
+        <span>Liquidity: $600K</span>
+        <span>50 outcomes</span>
+      </div>
+      <div class="outcomes-grid">
+        <div class="outcome-chip"><span class="outcome-name">Australia</span><span class="outcome-price">32.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">France</span><span class="outcome-price">27.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Finland</span><span class="outcome-price">12.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Denmark</span><span class="outcome-price">8.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Czechia</span><span class="outcome-price">2.2%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Sweden</span><span class="outcome-price">1.9%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Malta</span><span class="outcome-price">1.8%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Ukraine</span><span class="outcome-price">1.4%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Latvia</span><span class="outcome-price">1.2%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Israel</span><span class="outcome-price">1.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Italy</span><span class="outcome-price">1.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Croatia</span><span class="outcome-price">1.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">+38 others</span><span class="outcome-price">~12.1%</span></div>
+
+      </div>
+      <div class="sum-line">
+        <span>YES Sum: <strong style="color:#ff6b6b">1.050</strong></span>
+        <span class="strategy">Strategy: Sell all YES positions — ~3.5% profit after fees</span>
+      </div>
+    </div>
+
+    <div class="arb-card" style="border-color: #1e293b;">
+      <div class="arb-card-header">
+        <div>
+          <a href="https://polymarket.com/event/english-premier-league-winner" class="arb-card-title">English Premier League Winner </a>
+          <span class="tag tag-underbought" style="margin-left:10px">UNDERBOUGHT</span>
+          <span class="settlement-badge" style="margin-left:8px">Settles: May 27, 2026</span>
+        </div>
+        <div class="arb-card-spread spread-negative">-0.7%</div>
+      </div>
+      <div class="arb-card-meta">
+        <span><span class="tag tag-sports">Sports</span></span>
+        <span>58 days remaining</span>
+        <span>Volume: $312.3M</span>
+        <span>Liquidity: $5.1M</span>
+        <span>25 outcomes</span>
+      </div>
+      <div class="outcomes-grid">
+        <div class="outcome-chip"><span class="outcome-name">Arsenal</span><span class="outcome-price">87.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Man City</span><span class="outcome-price">11.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Man United</span><span class="outcome-price">0.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Liverpool</span><span class="outcome-price">0.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Aston Villa</span><span class="outcome-price">0.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Brentford</span><span class="outcome-price">0.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Newcastle</span><span class="outcome-price">0.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Club A</span><span class="outcome-price">0.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Crystal Palace</span><span class="outcome-price">0.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Nottm Forest</span><span class="outcome-price">0.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Brighton</span><span class="outcome-price">0.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Burnley</span><span class="outcome-price">0.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">+13 others</span><span class="outcome-price">~0.0%</span></div>
+
+      </div>
+      <div class="sum-line">
+        <span>YES Sum: <strong style="color:#00ff88">0.993</strong></span>
+        <span class="strategy">Strategy: Spread near fee threshold — monitor for widening</span>
+      </div>
+    </div>
+
+    <div class="arb-card" style="border-color: #1e293b;">
+      <div class="arb-card-header">
+        <div>
+          <a href="https://polymarket.com/event/la-liga-winner-114" class="arb-card-title">La Liga Winner </a>
+          <span class="tag tag-underbought" style="margin-left:10px">UNDERBOUGHT</span>
+          <span class="settlement-badge" style="margin-left:8px">Settles: May 30, 2026</span>
+        </div>
+        <div class="arb-card-spread spread-negative">-1.0%</div>
+      </div>
+      <div class="arb-card-meta">
+        <span><span class="tag tag-other">Other</span></span>
+        <span>61 days remaining</span>
+        <span>Volume: $102.3M</span>
+        <span>Liquidity: $951K</span>
+        <span>25 outcomes</span>
+      </div>
+      <div class="outcomes-grid">
+        <div class="outcome-chip"><span class="outcome-name">Barcelona</span><span class="outcome-price">76.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Real Madrid</span><span class="outcome-price">22.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Villarreal</span><span class="outcome-price">0.2%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Atletico Madrid</span><span class="outcome-price">0.2%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Celta Vigo</span><span class="outcome-price">0.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Oviedo</span><span class="outcome-price">0.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Betis</span><span class="outcome-price">0.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Mallorca</span><span class="outcome-price">0.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Osasuna</span><span class="outcome-price">0.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Club C</span><span class="outcome-price">0.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Levante</span><span class="outcome-price">0.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Rayo Vallecano</span><span class="outcome-price">0.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">+13 others</span><span class="outcome-price">~0.0%</span></div>
+
+      </div>
+      <div class="sum-line">
+        <span>YES Sum: <strong style="color:#00ff88">0.990</strong></span>
+        <span class="strategy">Strategy: Spread near fee threshold — monitor for widening</span>
+      </div>
+    </div>
+
+    <div class="arb-card" style="border-color: #1e293b;">
+      <div class="arb-card-header">
+        <div>
+          <a href="https://polymarket.com/event/uefa-champions-league-winner" class="arb-card-title">UEFA Champions League Winner </a>
+          <span class="tag tag-overbought" style="margin-left:10px">OVERBOUGHT</span>
+          <span class="settlement-badge" style="margin-left:8px">Settles: May 31, 2026</span>
+        </div>
+        <div class="arb-card-spread spread-positive">+0.7%</div>
+      </div>
+      <div class="arb-card-meta">
+        <span><span class="tag tag-sports">Sports</span></span>
+        <span>62 days remaining</span>
+        <span>Volume: $220.8M</span>
+        <span>Liquidity: $4.8M</span>
+        <span>60 outcomes</span>
+      </div>
+      <div class="outcomes-grid">
+        <div class="outcome-chip"><span class="outcome-name">Arsenal</span><span class="outcome-price">26.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Bayern Munich</span><span class="outcome-price">22.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Barcelona</span><span class="outcome-price">16.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">PSG</span><span class="outcome-price">12.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Real Madrid</span><span class="outcome-price">10.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Liverpool</span><span class="outcome-price">7.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Atletico Madrid</span><span class="outcome-price">3.2%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Sporting</span><span class="outcome-price">1.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Club Brugge</span><span class="outcome-price">0.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Nice</span><span class="outcome-price">0.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Man City</span><span class="outcome-price">0.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Dortmund</span><span class="outcome-price">0.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">+48 others</span><span class="outcome-price">~0.0%</span></div>
+
+      </div>
+      <div class="sum-line">
+        <span>YES Sum: <strong style="color:#ff6b6b">1.007</strong></span>
+        <span class="strategy">Strategy: Spread near fee threshold — monitor for widening</span>
+      </div>
+    </div>
+
+    <div class="arb-card" style="border-color: #1e293b;">
+      <div class="arb-card-header">
+        <div>
+          <a href="https://polymarket.com/event/2026-seoul-mayoral-election-winner" class="arb-card-title">2026 Seoul Mayoral Election Winner</a>
+          <span class="tag tag-overbought" style="margin-left:10px">OVERBOUGHT</span>
+          <span class="settlement-badge" style="margin-left:8px">Settles: Jun 03, 2026</span>
+        </div>
+        <div class="arb-card-spread spread-positive">+0.7%</div>
+      </div>
+      <div class="arb-card-meta">
+        <span><span class="tag tag-politics">Politics</span></span>
+        <span>65 days remaining</span>
+        <span>Volume: $7.7M</span>
+        <span>Liquidity: $609K</span>
+        <span>66 outcomes</span>
+      </div>
+      <div class="outcomes-grid">
+        <div class="outcome-chip"><span class="outcome-name">Chong Won-oh</span><span class="outcome-price">79.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Oh Se-hoon</span><span class="outcome-price">12.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Park Ju-min</span><span class="outcome-price">6.8%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Jeon Hyun-heui</span><span class="outcome-price">0.3%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Na Kyung-won</span><span class="outcome-price">0.2%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Han Dong-hoon</span><span class="outcome-price">0.2%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Cho Eun-hee</span><span class="outcome-price">0.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Ahn Cheol-soo</span><span class="outcome-price">0.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Park Yong-jin</span><span class="outcome-price">0.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Hong Ihk-pyo</span><span class="outcome-price">0.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Cho Kuk</span><span class="outcome-price">0.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Kang Hoon-sik </span><span class="outcome-price">0.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">+54 others</span><span class="outcome-price">~0.3%</span></div>
+
+      </div>
+      <div class="sum-line">
+        <span>YES Sum: <strong style="color:#ff6b6b">1.007</strong></span>
+        <span class="strategy">Strategy: Spread near fee threshold — monitor for widening</span>
+      </div>
+    </div>
+
+    <div class="arb-card" style="border-color: #1e293b;">
+      <div class="arb-card-header">
+        <div>
+          <a href="https://polymarket.com/event/fed-decision-in-june-825" class="arb-card-title">Fed Decision in June?</a>
+          <span class="tag tag-overbought" style="margin-left:10px">OVERBOUGHT</span>
+          <span class="settlement-badge" style="margin-left:8px">Settles: Jun 17, 2026</span>
+        </div>
+        <div class="arb-card-spread spread-positive">+1.2%</div>
+      </div>
+      <div class="arb-card-meta">
+        <span><span class="tag tag-economics">Economics</span></span>
+        <span>79 days remaining</span>
+        <span>Volume: $4.1M</span>
+        <span>Liquidity: $877K</span>
+        <span>5 outcomes</span>
+      </div>
+      <div class="outcomes-grid">
+        <div class="outcome-chip"><span class="outcome-name">No change</span><span class="outcome-price">86.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">25 bps decrease</span><span class="outcome-price">6.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">25 bps increase</span><span class="outcome-price">5.7%</span></div>
+<div class="outcome-chip"><span class="outcome-name">50+ bps decrease</span><span class="outcome-price">1.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">50+ bps increase</span><span class="outcome-price">0.9%</span></div>
+
+      </div>
+      <div class="sum-line">
+        <span>YES Sum: <strong style="color:#ff6b6b">1.012</strong></span>
+        <span class="strategy">Strategy: Spread near fee threshold — monitor for widening</span>
+      </div>
+    </div>
+
+    <div class="arb-card" style="border-color: #1e293b;">
+      <div class="arb-card-header">
+        <div>
+          <a href="https://polymarket.com/event/2026-nba-champion" class="arb-card-title">2026 NBA Champion</a>
+          <span class="tag tag-overbought" style="margin-left:10px">OVERBOUGHT</span>
+          <span class="settlement-badge" style="margin-left:8px">Settles: Jul 01, 2026</span>
+        </div>
+        <div class="arb-card-spread spread-positive">+0.8%</div>
+      </div>
+      <div class="arb-card-meta">
+        <span><span class="tag tag-sports">Sports</span></span>
+        <span>93 days remaining</span>
+        <span>Volume: $207.5M</span>
+        <span>Liquidity: $8.2M</span>
+        <span>30 outcomes</span>
+      </div>
+      <div class="outcomes-grid">
+        <div class="outcome-chip"><span class="outcome-name">Oklahoma City Thunder</span><span class="outcome-price">37.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">San Antonio Spurs</span><span class="outcome-price">15.6%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Boston Celtics</span><span class="outcome-price">11.7%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Denver Nuggets</span><span class="outcome-price">9.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Cleveland Cavaliers</span><span class="outcome-price">4.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">New York Knicks</span><span class="outcome-price">4.3%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Los Angeles Lakers</span><span class="outcome-price">4.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Detroit Pistons</span><span class="outcome-price">3.6%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Minnesota Timberwolves</span><span class="outcome-price">1.9%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Los Angeles Clippers</span><span class="outcome-price">1.8%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Houston Rockets</span><span class="outcome-price">1.6%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Charlotte Hornets</span><span class="outcome-price">1.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">+18 others</span><span class="outcome-price">~4.1%</span></div>
+
+      </div>
+      <div class="sum-line">
+        <span>YES Sum: <strong style="color:#ff6b6b">1.008</strong></span>
+        <span class="strategy">Strategy: Spread near fee threshold — monitor for widening</span>
+      </div>
+    </div>
+
+    <div class="arb-card" style="border-color: #ff6b6b44;">
+      <div class="arb-card-header">
+        <div>
+          <a href="https://polymarket.com/event/2026-mens-wimbledon-winner" class="arb-card-title">2026 Men’s Wimbledon Winner</a>
+          <span class="tag tag-overbought" style="margin-left:10px">OVERBOUGHT</span>
+          <span class="settlement-badge" style="margin-left:8px">Settles: Jul 12, 2026</span>
+        </div>
+        <div class="arb-card-spread spread-positive">+4.0%</div>
+      </div>
+      <div class="arb-card-meta">
+        <span><span class="tag tag-other">Other</span></span>
+        <span>104 days remaining</span>
+        <span>Volume: $2.6M</span>
+        <span>Liquidity: $876K</span>
+        <span>67 outcomes</span>
+      </div>
+      <div class="outcomes-grid">
+        <div class="outcome-chip"><span class="outcome-name">Carlos Alcaraz</span><span class="outcome-price">36.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Jannik Sinner</span><span class="outcome-price">36.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Novak Djokovic</span><span class="outcome-price">7.3%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Alexander Zverev</span><span class="outcome-price">3.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Jack Draper</span><span class="outcome-price">2.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Daniil Medvedev</span><span class="outcome-price">1.8%</span></div>
+<div class="outcome-chip"><span class="outcome-name">João Fonseca</span><span class="outcome-price">1.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Ben Shelton</span><span class="outcome-price">1.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Taylor Fritz</span><span class="outcome-price">1.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Alexander Bublik</span><span class="outcome-price">1.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Gabriel Diallo</span><span class="outcome-price">1.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Lorenzo Musetti</span><span class="outcome-price">0.8%</span></div>
+<div class="outcome-chip"><span class="outcome-name">+55 others</span><span class="outcome-price">~10.3%</span></div>
+
+      </div>
+      <div class="sum-line">
+        <span>YES Sum: <strong style="color:#ff6b6b">1.040</strong></span>
+        <span class="strategy">Strategy: Sell all YES positions — ~2.5% profit after fees</span>
+      </div>
+    </div>
+
+    <div class="arb-card" style="border-color: #ff6b6b44;">
+      <div class="arb-card-header">
+        <div>
+          <a href="https://polymarket.com/event/2026-womens-us-open-winner-tennis" class="arb-card-title">2026 Women’s US Open Winner (Tennis)</a>
+          <span class="tag tag-overbought" style="margin-left:10px">OVERBOUGHT</span>
+          <span class="settlement-badge" style="margin-left:8px">Settles: Sep 13, 2026</span>
+        </div>
+        <div class="arb-card-spread spread-positive">+6.2%</div>
+      </div>
+      <div class="arb-card-meta">
+        <span><span class="tag tag-sports">Sports</span></span>
+        <span>167 days remaining</span>
+        <span>Volume: $398K</span>
+        <span>Liquidity: $777K</span>
+        <span>67 outcomes</span>
+      </div>
+      <div class="outcomes-grid">
+        <div class="outcome-chip"><span class="outcome-name">Aryna Sabalenka</span><span class="outcome-price">37.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Elena Rybakina</span><span class="outcome-price">20.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Iga Swiatek</span><span class="outcome-price">8.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Coco Gauff</span><span class="outcome-price">6.3%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Marie Bouzkova</span><span class="outcome-price">4.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Maya Joint</span><span class="outcome-price">3.8%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Mirra Andreeva</span><span class="outcome-price">3.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Amanda Anisimova</span><span class="outcome-price">2.4%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Qinwen Zheng</span><span class="outcome-price">1.6%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Donna Vekic</span><span class="outcome-price">1.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Liudmila Samsonova</span><span class="outcome-price">1.2%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Madison Keys</span><span class="outcome-price">1.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">+55 others</span><span class="outcome-price">~15.7%</span></div>
+
+      </div>
+      <div class="sum-line">
+        <span>YES Sum: <strong style="color:#ff6b6b">1.062</strong></span>
+        <span class="strategy">Strategy: Sell all YES positions — ~4.7% profit after fees</span>
+      </div>
+    </div>
+
+    <div class="arb-card" style="border-color: #ff6b6b22;">
+      <div class="arb-card-header">
+        <div>
+          <a href="https://polymarket.com/event/mlb-world-series-champion-2026" class="arb-card-title">MLB World Series Champion 2026</a>
+          <span class="tag tag-overbought" style="margin-left:10px">OVERBOUGHT</span>
+          <span class="settlement-badge" style="margin-left:8px">Settles: Oct 31, 2026</span>
+        </div>
+        <div class="arb-card-spread spread-positive">+2.3%</div>
+      </div>
+      <div class="arb-card-meta">
+        <span><span class="tag tag-sports">Sports</span></span>
+        <span>216 days remaining</span>
+        <span>Volume: $8.5M</span>
+        <span>Liquidity: $3.0M</span>
+        <span>31 outcomes</span>
+      </div>
+      <div class="outcomes-grid">
+        <div class="outcome-chip"><span class="outcome-name">Los Angeles Dodgers</span><span class="outcome-price">26.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Seattle Mariners</span><span class="outcome-price">9.2%</span></div>
+<div class="outcome-chip"><span class="outcome-name">New York Mets</span><span class="outcome-price">8.2%</span></div>
+<div class="outcome-chip"><span class="outcome-name">New York Yankees</span><span class="outcome-price">7.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Toronto Blue Jays</span><span class="outcome-price">7.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Boston Red Sox</span><span class="outcome-price">5.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Philadelphia Phillies</span><span class="outcome-price">4.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Atlanta Braves</span><span class="outcome-price">3.9%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Detroit Tigers</span><span class="outcome-price">3.8%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Chicago Cubs</span><span class="outcome-price">3.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Baltimore Orioles</span><span class="outcome-price">2.6%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Milwaukee Brewers</span><span class="outcome-price">2.4%</span></div>
+<div class="outcome-chip"><span class="outcome-name">+19 others</span><span class="outcome-price">~18.2%</span></div>
+
+      </div>
+      <div class="sum-line">
+        <span>YES Sum: <strong style="color:#ff6b6b">1.023</strong></span>
+        <span class="strategy">Strategy: Sell all YES positions — marginal ~0.8% after fees</span>
+      </div>
+    </div>
+
+    <div class="arb-card" style="border-color: #ff6b6b22;">
+      <div class="arb-card-header">
+        <div>
+          <a href="https://polymarket.com/event/california-governor-election-2026" class="arb-card-title">California Governor Election Winner</a>
+          <span class="tag tag-overbought" style="margin-left:10px">OVERBOUGHT</span>
+          <span class="settlement-badge" style="margin-left:8px">Settles: Nov 03, 2026</span>
+        </div>
+        <div class="arb-card-spread spread-positive">+2.5%</div>
+      </div>
+      <div class="arb-card-meta">
+        <span><span class="tag tag-politics">Politics</span></span>
+        <span>218 days remaining</span>
+        <span>Volume: $7.1M</span>
+        <span>Liquidity: $703K</span>
+        <span>45 outcomes</span>
+      </div>
+      <div class="outcomes-grid">
+        <div class="outcome-chip"><span class="outcome-name">Eric Swalwell</span><span class="outcome-price">59.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Tom Steyer</span><span class="outcome-price">12.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Steve Hilton</span><span class="outcome-price">10.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Matt Mahan</span><span class="outcome-price">7.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Elaine Culotti</span><span class="outcome-price">4.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Chad Bianco</span><span class="outcome-price">2.4%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Katie Porter</span><span class="outcome-price">2.2%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Eleni Kounalakis</span><span class="outcome-price">1.4%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Toni Atkins</span><span class="outcome-price">0.7%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Nicole Shanahan</span><span class="outcome-price">0.4%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Tony Thurmond</span><span class="outcome-price">0.2%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Antonio Villaraigosa</span><span class="outcome-price">0.2%</span></div>
+<div class="outcome-chip"><span class="outcome-name">+33 others</span><span class="outcome-price">~1.8%</span></div>
+
+      </div>
+      <div class="sum-line">
+        <span>YES Sum: <strong style="color:#ff6b6b">1.025</strong></span>
+        <span class="strategy">Strategy: Sell all YES positions — marginal ~1.0% after fees</span>
+      </div>
+    </div>
+
+    <div class="arb-card" style="border-color: #1e293b;">
+      <div class="arb-card-header">
+        <div>
+          <a href="https://polymarket.com/event/balance-of-power-2026-midterms" class="arb-card-title">Balance of Power: 2026 Midterms</a>
+          <span class="tag tag-overbought" style="margin-left:10px">OVERBOUGHT</span>
+          <span class="settlement-badge" style="margin-left:8px">Settles: Nov 03, 2026</span>
+        </div>
+        <div class="arb-card-spread spread-positive">+0.6%</div>
+      </div>
+      <div class="arb-card-meta">
+        <span><span class="tag tag-politics">Politics</span></span>
+        <span>218 days remaining</span>
+        <span>Volume: $4.2M</span>
+        <span>Liquidity: $501K</span>
+        <span>5 outcomes</span>
+      </div>
+      <div class="outcomes-grid">
+        <div class="outcome-chip"><span class="outcome-name">Democrats Sweep</span><span class="outcome-price">48.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">R Senate, D House</span><span class="outcome-price">36.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Republicans Sweep</span><span class="outcome-price">14.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">D Senate, R House</span><span class="outcome-price">0.7%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Other</span><span class="outcome-price">0.4%</span></div>
+
+      </div>
+      <div class="sum-line">
+        <span>YES Sum: <strong style="color:#ff6b6b">1.006</strong></span>
+        <span class="strategy">Strategy: Spread near fee threshold — monitor for widening</span>
+      </div>
+    </div>
+
+    <div class="arb-card" style="border-color: #1e293b;">
+      <div class="arb-card-header">
+        <div>
+          <a href="https://polymarket.com/event/2026-f1-drivers-champion" class="arb-card-title">F1 Drivers&#x27; Champion</a>
+          <span class="tag tag-overbought" style="margin-left:10px">OVERBOUGHT</span>
+          <span class="settlement-badge" style="margin-left:8px">Settles: Dec 06, 2026</span>
+        </div>
+        <div class="arb-card-spread spread-positive">+0.7%</div>
+      </div>
+      <div class="arb-card-meta">
+        <span><span class="tag tag-sports">Sports</span></span>
+        <span>251 days remaining</span>
+        <span>Volume: $63.9M</span>
+        <span>Liquidity: $9.9M</span>
+        <span>32 outcomes</span>
+      </div>
+      <div class="outcomes-grid">
+        <div class="outcome-chip"><span class="outcome-name">George Russell</span><span class="outcome-price">46.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Kimi Antonelli</span><span class="outcome-price">33.2%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Charles Leclerc</span><span class="outcome-price">6.2%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Lewis Hamilton</span><span class="outcome-price">3.6%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Max Verstappen</span><span class="outcome-price">2.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Lando Norris</span><span class="outcome-price">2.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Oscar Piastri</span><span class="outcome-price">1.8%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Esteban Ocon</span><span class="outcome-price">0.4%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Sergio Pérez</span><span class="outcome-price">0.4%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Lance Stroll</span><span class="outcome-price">0.4%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Fernando Alonso</span><span class="outcome-price">0.4%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Pierre Gasly</span><span class="outcome-price">0.4%</span></div>
+<div class="outcome-chip"><span class="outcome-name">+20 others</span><span class="outcome-price">~3.4%</span></div>
+
+      </div>
+      <div class="sum-line">
+        <span>YES Sum: <strong style="color:#ff6b6b">1.007</strong></span>
+        <span class="strategy">Strategy: Spread near fee threshold — monitor for widening</span>
+      </div>
+    </div>
+
+    <div class="arb-card" style="border-color: #1e293b;">
+      <div class="arb-card-header">
+        <div>
+          <a href="https://polymarket.com/event/f1-constructors-champion" class="arb-card-title">F1 Constructors&#x27; Champion</a>
+          <span class="tag tag-underbought" style="margin-left:10px">UNDERBOUGHT</span>
+          <span class="settlement-badge" style="margin-left:8px">Settles: Dec 06, 2026</span>
+        </div>
+        <div class="arb-card-spread spread-negative">-1.5%</div>
+      </div>
+      <div class="arb-card-meta">
+        <span><span class="tag tag-sports">Sports</span></span>
+        <span>251 days remaining</span>
+        <span>Volume: $7.7M</span>
+        <span>Liquidity: $1.1M</span>
+        <span>12 outcomes</span>
+      </div>
+      <div class="outcomes-grid">
+        <div class="outcome-chip"><span class="outcome-name">Mercedes</span><span class="outcome-price">78.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Ferrari</span><span class="outcome-price">11.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">McLaren</span><span class="outcome-price">3.9%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Red Bull Racing</span><span class="outcome-price">1.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Williams</span><span class="outcome-price">0.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Cadillac</span><span class="outcome-price">0.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Racing Bulls</span><span class="outcome-price">0.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Haas</span><span class="outcome-price">0.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Alpine</span><span class="outcome-price">0.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Aston Martin</span><span class="outcome-price">0.4%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Audi</span><span class="outcome-price">0.4%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Other</span><span class="outcome-price">0.0%</span></div>
+
+      </div>
+      <div class="sum-line">
+        <span>YES Sum: <strong style="color:#00ff88">0.985</strong></span>
+        <span class="strategy">Strategy: Buy all YES positions — marginal ~0.0% after fees</span>
+      </div>
+    </div>
+
+    <div class="arb-card" style="border-color: #ff6b6b44;">
+      <div class="arb-card-header">
+        <div>
+          <a href="https://polymarket.com/event/mls-cup-winner-2026" class="arb-card-title">MLS Cup Winner 2026</a>
+          <span class="tag tag-overbought" style="margin-left:10px">OVERBOUGHT</span>
+          <span class="settlement-badge" style="margin-left:8px">Settles: Dec 19, 2026</span>
+        </div>
+        <div class="arb-card-spread spread-positive">+5.7%</div>
+      </div>
+      <div class="arb-card-meta">
+        <span><span class="tag tag-other">Other</span></span>
+        <span>264 days remaining</span>
+        <span>Volume: $9.7M</span>
+        <span>Liquidity: $1.1M</span>
+        <span>31 outcomes</span>
+      </div>
+      <div class="outcomes-grid">
+        <div class="outcome-chip"><span class="outcome-name">Inter Miami CF</span><span class="outcome-price">18.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Los Angeles FC</span><span class="outcome-price">17.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">San Diego FC</span><span class="outcome-price">7.9%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Vancouver Whitecaps FC</span><span class="outcome-price">7.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Toronto FC</span><span class="outcome-price">5.2%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Nashville SC</span><span class="outcome-price">5.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">New York City FC</span><span class="outcome-price">4.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Real Salt Lake</span><span class="outcome-price">4.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">FC Cincinnati</span><span class="outcome-price">4.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Seattle Sounders FC</span><span class="outcome-price">3.8%</span></div>
+<div class="outcome-chip"><span class="outcome-name">New York Red Bulls</span><span class="outcome-price">3.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Columbus Crew</span><span class="outcome-price">3.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">+19 others</span><span class="outcome-price">~20.8%</span></div>
+
+      </div>
+      <div class="sum-line">
+        <span>YES Sum: <strong style="color:#ff6b6b">1.057</strong></span>
+        <span class="strategy">Strategy: Sell all YES positions — ~4.2% profit after fees</span>
+      </div>
+    </div>
+
+    <div class="arb-card" style="border-color: #ff6b6b22;">
+      <div class="arb-card-header">
+        <div>
+          <a href="https://polymarket.com/event/how-many-fed-rate-cuts-in-2026" class="arb-card-title">How many Fed rate cuts in 2026?</a>
+          <span class="tag tag-overbought" style="margin-left:10px">OVERBOUGHT</span>
+          <span class="settlement-badge" style="margin-left:8px">Settles: Dec 31, 2026</span>
+        </div>
+        <div class="arb-card-spread spread-positive">+2.0%</div>
+      </div>
+      <div class="arb-card-meta">
+        <span><span class="tag tag-economics">Economics</span></span>
+        <span>276 days remaining</span>
+        <span>Volume: $14.3M</span>
+        <span>Liquidity: $1.2M</span>
+        <span>13 outcomes</span>
+      </div>
+      <div class="outcomes-grid">
+        <div class="outcome-chip"><span class="outcome-name">0 (0 bps)</span><span class="outcome-price">38.7%</span></div>
+<div class="outcome-chip"><span class="outcome-name">1 (25 bps)</span><span class="outcome-price">24.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">2 (50 bps)</span><span class="outcome-price">16.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">3 (75 bps)</span><span class="outcome-price">9.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">4 (100 bps)</span><span class="outcome-price">5.9%</span></div>
+<div class="outcome-chip"><span class="outcome-name">5 (125 bps)</span><span class="outcome-price">2.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">6 (150 bps)</span><span class="outcome-price">1.4%</span></div>
+<div class="outcome-chip"><span class="outcome-name">12+ (300+ bps)</span><span class="outcome-price">1.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">8 (200 bps)</span><span class="outcome-price">0.9%</span></div>
+<div class="outcome-chip"><span class="outcome-name">7 (175 bps)</span><span class="outcome-price">0.7%</span></div>
+<div class="outcome-chip"><span class="outcome-name">9 (225 bps)</span><span class="outcome-price">0.4%</span></div>
+<div class="outcome-chip"><span class="outcome-name">10 (250 bps)</span><span class="outcome-price">0.2%</span></div>
+<div class="outcome-chip"><span class="outcome-name">+1 others</span><span class="outcome-price">~0.2%</span></div>
+
+      </div>
+      <div class="sum-line">
+        <span>YES Sum: <strong style="color:#ff6b6b">1.020</strong></span>
+        <span class="strategy">Strategy: Sell all YES positions — marginal ~0.5% after fees</span>
+      </div>
+    </div>
+
+    <div class="arb-card" style="border-color: #1e293b;">
+      <div class="arb-card-header">
+        <div>
+          <a href="https://polymarket.com/event/iran-leader-end-of-2026" class="arb-card-title">Iran leader end of 2026?</a>
+          <span class="tag tag-underbought" style="margin-left:10px">UNDERBOUGHT</span>
+          <span class="settlement-badge" style="margin-left:8px">Settles: Dec 31, 2026</span>
+        </div>
+        <div class="arb-card-spread spread-negative">-7.5%</div>
+      </div>
+      <div class="arb-card-meta">
+        <span><span class="tag tag-geopolitics">Geopolitics</span></span>
+        <span>276 days remaining</span>
+        <span>Volume: $5.6M</span>
+        <span>Liquidity: $830K</span>
+        <span>123 outcomes</span>
+      </div>
+      <div class="outcomes-grid">
+        <div class="outcome-chip"><span class="outcome-name">Mojtaba Khamenei</span><span class="outcome-price">43.9%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Reza Pahlavi</span><span class="outcome-price">13.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">No Head of State</span><span class="outcome-price">5.8%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Hassan Khomeini</span><span class="outcome-price">5.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Mohammad-Bagher Ghalibaf</span><span class="outcome-price">5.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Alireza Arafi</span><span class="outcome-price">4.6%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Hassan Rouhani</span><span class="outcome-price">3.4%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Sadegh Larijani</span><span class="outcome-price">2.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Mahmoud Ahmadinejad</span><span class="outcome-price">1.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Nasir Hosseini</span><span class="outcome-price">0.6%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Ali Asghar Hejazi</span><span class="outcome-price">0.6%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Maryam Rajavi</span><span class="outcome-price">0.4%</span></div>
+<div class="outcome-chip"><span class="outcome-name">+111 others</span><span class="outcome-price">~5.2%</span></div>
+
+      </div>
+      <div class="sum-line">
+        <span>YES Sum: <strong style="color:#00ff88">0.925</strong></span>
+        <span class="strategy">Strategy: Buy all YES positions — ~6.0% profit after fees</span>
+      </div>
+    </div>
+
+    <div class="arb-card" style="border-color: #ff6b6b22;">
+      <div class="arb-card-header">
+        <div>
+          <a href="https://polymarket.com/event/next-uk-prime-minister-in-2026-122" class="arb-card-title">Next UK Prime Minister in 2026?</a>
+          <span class="tag tag-overbought" style="margin-left:10px">OVERBOUGHT</span>
+          <span class="settlement-badge" style="margin-left:8px">Settles: Dec 31, 2026</span>
+        </div>
+        <div class="arb-card-spread spread-positive">+2.1%</div>
+      </div>
+      <div class="arb-card-meta">
+        <span><span class="tag tag-other">Other</span></span>
+        <span>276 days remaining</span>
+        <span>Volume: $3.7M</span>
+        <span>Liquidity: $659K</span>
+        <span>61 outcomes</span>
+      </div>
+      <div class="outcomes-grid">
+        <div class="outcome-chip"><span class="outcome-name">No Next PM in 2026</span><span class="outcome-price">36.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Angela Rayner</span><span class="outcome-price">23.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Ed Miliband</span><span class="outcome-price">10.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Nigel Farage</span><span class="outcome-price">8.6%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Wes Streeting</span><span class="outcome-price">6.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Yvette Cooper</span><span class="outcome-price">3.7%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Rupert Lowe</span><span class="outcome-price">3.6%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Andy Burnham</span><span class="outcome-price">3.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Shabana Mahmood</span><span class="outcome-price">2.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Al Carns</span><span class="outcome-price">1.4%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Lucy Powell</span><span class="outcome-price">0.9%</span></div>
+<div class="outcome-chip"><span class="outcome-name">David Lammy</span><span class="outcome-price">0.7%</span></div>
+<div class="outcome-chip"><span class="outcome-name">+49 others</span><span class="outcome-price">~1.8%</span></div>
+
+      </div>
+      <div class="sum-line">
+        <span>YES Sum: <strong style="color:#ff6b6b">1.021</strong></span>
+        <span class="strategy">Strategy: Sell all YES positions — marginal ~0.6% after fees</span>
+      </div>
+    </div>
+
+    <div class="arb-card" style="border-color: #1e293b;">
+      <div class="arb-card-header">
+        <div>
+          <a href="https://polymarket.com/event/highest-grossing-movie-in-2026" class="arb-card-title">Highest grossing movie in 2026?</a>
+          <span class="tag tag-underbought" style="margin-left:10px">UNDERBOUGHT</span>
+          <span class="settlement-badge" style="margin-left:8px">Settles: Dec 31, 2026</span>
+        </div>
+        <div class="arb-card-spread spread-negative">-1.7%</div>
+      </div>
+      <div class="arb-card-meta">
+        <span><span class="tag tag-entertainment">Entertainment</span></span>
+        <span>276 days remaining</span>
+        <span>Volume: $2.5M</span>
+        <span>Liquidity: $739K</span>
+        <span>28 outcomes</span>
+      </div>
+      <div class="outcomes-grid">
+        <div class="outcome-chip"><span class="outcome-name">Spider-Man: Brand New Day</span><span class="outcome-price">41.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">The Super Mario Galaxy Movie</span><span class="outcome-price">29.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Avengers: Doomsday</span><span class="outcome-price">14.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">The Odyssey</span><span class="outcome-price">4.8%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Toy Story 5</span><span class="outcome-price">2.4%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Star Wars: The Mandalorian and Grogu</span><span class="outcome-price">2.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Michael</span><span class="outcome-price">1.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Dune: Messiah</span><span class="outcome-price">0.9%</span></div>
+<div class="outcome-chip"><span class="outcome-name">The Hunger Games: Sunrise on the Reaping</span><span class="outcome-price">0.7%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Project Hail Mary</span><span class="outcome-price">0.4%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Wuthering Heights</span><span class="outcome-price">0.4%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Jumanji 3</span><span class="outcome-price">0.4%</span></div>
+<div class="outcome-chip"><span class="outcome-name">+16 others</span><span class="outcome-price">~0.5%</span></div>
+
+      </div>
+      <div class="sum-line">
+        <span>YES Sum: <strong style="color:#00ff88">0.983</strong></span>
+        <span class="strategy">Strategy: Buy all YES positions — marginal ~0.2% after fees</span>
+      </div>
+    </div>
+
+    <div class="arb-card" style="border-color: #ff6b6b22;">
+      <div class="arb-card-header">
+        <div>
+          <a href="https://polymarket.com/event/largest-company-end-of-december-2026" class="arb-card-title">Largest Company end of December 2026?</a>
+          <span class="tag tag-overbought" style="margin-left:10px">OVERBOUGHT</span>
+          <span class="settlement-badge" style="margin-left:8px">Settles: Dec 31, 2026</span>
+        </div>
+        <div class="arb-card-spread spread-positive">+1.6%</div>
+      </div>
+      <div class="arb-card-meta">
+        <span><span class="tag tag-other">Other</span></span>
+        <span>276 days remaining</span>
+        <span>Volume: $1.4M</span>
+        <span>Liquidity: $532K</span>
+        <span>28 outcomes</span>
+      </div>
+      <div class="outcomes-grid">
+        <div class="outcome-chip"><span class="outcome-name">NVIDIA</span><span class="outcome-price">67.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Apple</span><span class="outcome-price">16.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Alphabet</span><span class="outcome-price">11.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Tesla</span><span class="outcome-price">2.2%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Microsoft</span><span class="outcome-price">2.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Saudi Aramco</span><span class="outcome-price">1.3%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Amazon</span><span class="outcome-price">0.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">SpaceX</span><span class="outcome-price">0.4%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Company C</span><span class="outcome-price">0.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Company E</span><span class="outcome-price">0.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Company G</span><span class="outcome-price">0.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Company I</span><span class="outcome-price">0.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">+16 others</span><span class="outcome-price">~0.0%</span></div>
+
+      </div>
+      <div class="sum-line">
+        <span>YES Sum: <strong style="color:#ff6b6b">1.016</strong></span>
+        <span class="strategy">Strategy: Sell all YES positions — marginal ~0.1% after fees</span>
+      </div>
+    </div>
+
+    <div class="arb-card" style="border-color: #1e293b;">
+      <div class="arb-card-header">
+        <div>
+          <a href="https://polymarket.com/event/pro-football-2027-nfc-champion" class="arb-card-title">Pro Football: 2027 NFC Champion </a>
+          <span class="tag tag-overbought" style="margin-left:10px">OVERBOUGHT</span>
+          <span class="settlement-badge" style="margin-left:8px">Settles: Jan 25, 2027</span>
+        </div>
+        <div class="arb-card-spread spread-positive">+1.3%</div>
+      </div>
+      <div class="arb-card-meta">
+        <span><span class="tag tag-other">Other</span></span>
+        <span>301 days remaining</span>
+        <span>Volume: $4.0M</span>
+        <span>Liquidity: $613K</span>
+        <span>17 outcomes</span>
+      </div>
+      <div class="outcomes-grid">
+        <div class="outcome-chip"><span class="outcome-name">Seattle Seahawks</span><span class="outcome-price">19.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Los Angeles Rams</span><span class="outcome-price">16.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">San Francisco 49ers</span><span class="outcome-price">8.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Philadelphia Eagles</span><span class="outcome-price">8.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Green Bay Packers</span><span class="outcome-price">8.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Dallas Cowboys</span><span class="outcome-price">6.6%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Chicago Bears</span><span class="outcome-price">6.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Detroit Lions</span><span class="outcome-price">6.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Minnesota Vikings</span><span class="outcome-price">5.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Tampa Bay Buccaneers</span><span class="outcome-price">3.8%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Carolina Panthers</span><span class="outcome-price">2.4%</span></div>
+<div class="outcome-chip"><span class="outcome-name">New Orleans Saints</span><span class="outcome-price">2.4%</span></div>
+<div class="outcome-chip"><span class="outcome-name">+5 others</span><span class="outcome-price">~7.1%</span></div>
+
+      </div>
+      <div class="sum-line">
+        <span>YES Sum: <strong style="color:#ff6b6b">1.013</strong></span>
+        <span class="strategy">Strategy: Spread near fee threshold — monitor for widening</span>
+      </div>
+    </div>
+
+    <div class="arb-card" style="border-color: #ff6b6b44;">
+      <div class="arb-card-header">
+        <div>
+          <a href="https://polymarket.com/event/pro-football-2027-afc-champion" class="arb-card-title">Pro Football: 2027 AFC Champion </a>
+          <span class="tag tag-overbought" style="margin-left:10px">OVERBOUGHT</span>
+          <span class="settlement-badge" style="margin-left:8px">Settles: Jan 25, 2027</span>
+        </div>
+        <div class="arb-card-spread spread-positive">+9.5%</div>
+      </div>
+      <div class="arb-card-meta">
+        <span><span class="tag tag-other">Other</span></span>
+        <span>301 days remaining</span>
+        <span>Volume: $3.0M</span>
+        <span>Liquidity: $600K</span>
+        <span>17 outcomes</span>
+      </div>
+      <div class="outcomes-grid">
+        <div class="outcome-chip"><span class="outcome-name">Baltimore Ravens</span><span class="outcome-price">15.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Denver Broncos</span><span class="outcome-price">13.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Buffalo Bills</span><span class="outcome-price">11.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Kansas City Chiefs</span><span class="outcome-price">10.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Los Angeles Chargers</span><span class="outcome-price">10.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">New England Patriots</span><span class="outcome-price">8.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Houston Texans</span><span class="outcome-price">8.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Indianapolis Colts</span><span class="outcome-price">8.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Jacksonville Jaguars</span><span class="outcome-price">7.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Cincinnati Bengals</span><span class="outcome-price">4.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Tennessee Titans</span><span class="outcome-price">3.8%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Las Vegas Raiders</span><span class="outcome-price">3.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">+5 others</span><span class="outcome-price">~7.9%</span></div>
+
+      </div>
+      <div class="sum-line">
+        <span>YES Sum: <strong style="color:#ff6b6b">1.095</strong></span>
+        <span class="strategy">Strategy: Sell all YES positions — ~8.0% profit after fees</span>
+      </div>
+    </div>
+
+    <div class="arb-card" style="border-color: #1e293b;">
+      <div class="arb-card-header">
+        <div>
+          <a href="https://polymarket.com/event/big-game-champion-2027" class="arb-card-title">NFL Champion 2027</a>
+          <span class="tag tag-underbought" style="margin-left:10px">UNDERBOUGHT</span>
+          <span class="settlement-badge" style="margin-left:8px">Settles: Feb 14, 2027</span>
+        </div>
+        <div class="arb-card-spread spread-negative">-1.2%</div>
+      </div>
+      <div class="arb-card-meta">
+        <span><span class="tag tag-sports">Sports</span></span>
+        <span>322 days remaining</span>
+        <span>Volume: $9.5M</span>
+        <span>Liquidity: $8.0M</span>
+        <span>33 outcomes</span>
+      </div>
+      <div class="outcomes-grid">
+        <div class="outcome-chip"><span class="outcome-name">Seattle Seahawks</span><span class="outcome-price">11.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Los Angeles Rams</span><span class="outcome-price">8.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Buffalo Bills</span><span class="outcome-price">7.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Kansas City Chiefs</span><span class="outcome-price">5.7%</span></div>
+<div class="outcome-chip"><span class="outcome-name">New England Patriots</span><span class="outcome-price">5.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Baltimore Ravens</span><span class="outcome-price">5.2%</span></div>
+<div class="outcome-chip"><span class="outcome-name">San Francisco 49ers</span><span class="outcome-price">4.9%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Los Angeles Chargers</span><span class="outcome-price">4.3%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Philadelphia Eagles</span><span class="outcome-price">4.2%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Green Bay Packers</span><span class="outcome-price">3.9%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Detroit Lions</span><span class="outcome-price">3.8%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Denver Broncos</span><span class="outcome-price">3.7%</span></div>
+<div class="outcome-chip"><span class="outcome-name">+21 others</span><span class="outcome-price">~30.8%</span></div>
+
+      </div>
+      <div class="sum-line">
+        <span>YES Sum: <strong style="color:#00ff88">0.988</strong></span>
+        <span class="strategy">Strategy: Spread near fee threshold — monitor for widening</span>
+      </div>
+    </div>
+
+    <div class="arb-card" style="border-color: #ff6b6b22;">
+      <div class="arb-card-header">
+        <div>
+          <a href="https://polymarket.com/event/next-french-presidential-election" class="arb-card-title">Next French Presidential Election</a>
+          <span class="tag tag-overbought" style="margin-left:10px">OVERBOUGHT</span>
+          <span class="settlement-badge" style="margin-left:8px">Settles: Apr 30, 2027</span>
+        </div>
+        <div class="arb-card-spread spread-positive">+1.6%</div>
+      </div>
+      <div class="arb-card-meta">
+        <span><span class="tag tag-politics">Politics</span></span>
+        <span>396 days remaining</span>
+        <span>Volume: $22.1M</span>
+        <span>Liquidity: $2.3M</span>
+        <span>128 outcomes</span>
+      </div>
+      <div class="outcomes-grid">
+        <div class="outcome-chip"><span class="outcome-name">Jordan Bardella</span><span class="outcome-price">24.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Édouard Philippe</span><span class="outcome-price">21.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Jean-Luc Mélenchon</span><span class="outcome-price">8.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Marine Le Pen</span><span class="outcome-price">7.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Raphaël Glucksmann</span><span class="outcome-price">5.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Dominique de Villepin</span><span class="outcome-price">5.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Bruno Retailleau</span><span class="outcome-price">3.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">François Hollande</span><span class="outcome-price">3.2%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Sarah Knafo</span><span class="outcome-price">3.0%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Gabriel Attal</span><span class="outcome-price">2.9%</span></div>
+<div class="outcome-chip"><span class="outcome-name">David Lisnard</span><span class="outcome-price">2.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Valérie Pécresse</span><span class="outcome-price">1.9%</span></div>
+<div class="outcome-chip"><span class="outcome-name">+116 others</span><span class="outcome-price">~12.4%</span></div>
+
+      </div>
+      <div class="sum-line">
+        <span>YES Sum: <strong style="color:#ff6b6b">1.016</strong></span>
+        <span class="strategy">Strategy: Sell all YES positions — marginal ~0.1% after fees</span>
+      </div>
+    </div>
+
+    <div class="arb-card" style="border-color: #1e293b;">
+      <div class="arb-card-header">
+        <div>
+          <a href="https://polymarket.com/event/democratic-presidential-nominee-2028" class="arb-card-title">Democratic Presidential Nominee 2028</a>
+          <span class="tag tag-underbought" style="margin-left:10px">UNDERBOUGHT</span>
+          <span class="settlement-badge" style="margin-left:8px">Settles: Nov 07, 2028</span>
+        </div>
+        <div class="arb-card-spread spread-negative">-8.1%</div>
+      </div>
+      <div class="arb-card-meta">
+        <span><span class="tag tag-politics">Politics</span></span>
+        <span>953 days remaining</span>
+        <span>Volume: $929.7M</span>
+        <span>Liquidity: $44.0M</span>
+        <span>128 outcomes</span>
+      </div>
+      <div class="outcomes-grid">
+        <div class="outcome-chip"><span class="outcome-name">Gavin Newsom</span><span class="outcome-price">24.3%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Alexandria Ocasio-Cortez</span><span class="outcome-price">8.2%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Jon Ossoff</span><span class="outcome-price">5.8%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Kamala Harris</span><span class="outcome-price">4.3%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Pete Buttigieg</span><span class="outcome-price">3.8%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Josh Shapiro</span><span class="outcome-price">3.8%</span></div>
+<div class="outcome-chip"><span class="outcome-name">James Talarico</span><span class="outcome-price">2.2%</span></div>
+<div class="outcome-chip"><span class="outcome-name">J.B. Pritzker</span><span class="outcome-price">2.2%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Jon Stewart</span><span class="outcome-price">2.2%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Andy Beshear</span><span class="outcome-price">2.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Mark Kelly</span><span class="outcome-price">2.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Ruben Gallego</span><span class="outcome-price">1.8%</span></div>
+<div class="outcome-chip"><span class="outcome-name">+116 others</span><span class="outcome-price">~29.1%</span></div>
+
+      </div>
+      <div class="sum-line">
+        <span>YES Sum: <strong style="color:#00ff88">0.919</strong></span>
+        <span class="strategy">Strategy: Buy all YES positions — ~6.6% profit after fees</span>
+      </div>
+    </div>
+
+    <div class="arb-card" style="border-color: #1e293b;">
+      <div class="arb-card-header">
+        <div>
+          <a href="https://polymarket.com/event/presidential-election-winner-2028" class="arb-card-title">Presidential Election Winner 2028</a>
+          <span class="tag tag-underbought" style="margin-left:10px">UNDERBOUGHT</span>
+          <span class="settlement-badge" style="margin-left:8px">Settles: Nov 07, 2028</span>
+        </div>
+        <div class="arb-card-spread spread-negative">-9.2%</div>
+      </div>
+      <div class="arb-card-meta">
+        <span><span class="tag tag-politics">Politics</span></span>
+        <span>953 days remaining</span>
+        <span>Volume: $466.1M</span>
+        <span>Liquidity: $29.3M</span>
+        <span>128 outcomes</span>
+      </div>
+      <div class="outcomes-grid">
+        <div class="outcome-chip"><span class="outcome-name">JD Vance</span><span class="outcome-price">17.8%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Gavin Newsom</span><span class="outcome-price">17.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Marco Rubio</span><span class="outcome-price">10.4%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Alexandria Ocasio-Cortez</span><span class="outcome-price">5.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Jon Ossoff</span><span class="outcome-price">3.4%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Kamala Harris</span><span class="outcome-price">3.2%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Tucker Carlson</span><span class="outcome-price">3.1%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Josh Shapiro</span><span class="outcome-price">2.5%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Donald Trump</span><span class="outcome-price">2.2%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Pete Buttigieg</span><span class="outcome-price">1.9%</span></div>
+<div class="outcome-chip"><span class="outcome-name">JB Pritzker</span><span class="outcome-price">1.8%</span></div>
+<div class="outcome-chip"><span class="outcome-name">Ron DeSantis</span><span class="outcome-price">1.6%</span></div>
+<div class="outcome-chip"><span class="outcome-name">+116 others</span><span class="outcome-price">~20.4%</span></div>
+
+      </div>
+      <div class="sum-line">
+        <span>YES Sum: <strong style="color:#00ff88">0.908</strong></span>
+        <span class="strategy">Strategy: Buy all YES positions — ~7.7% profit after fees</span>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="tab-content" id="tab-trending">
+    <table>
+      <thead><tr><th>Event</th><th>Category</th><th>Volume</th><th>Leader</th><th>Odds</th><th>Depth</th></tr></thead>
+      <tbody><tr>
+          <td><a href="https://polymarket.com/event/democratic-presidential-nominee-2028">Democratic Presidential Nominee 2028</a></td>
+          <td><span class="tag tag-politics">Politics</span></td>
+          <td>$929.7M</td>
+          <td>Gavin Newsom</td>
+          <td>24%</td>
+          <td>128 outcomes</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/republican-presidential-nominee-2028">Republican Presidential Nominee 2028</a></td>
+          <td><span class="tag tag-politics">Politics</span></td>
+          <td>$485.7M</td>
+          <td>Robert F. Kennedy Jr.</td>
+          <td>49%</td>
+          <td>128 outcomes</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/presidential-election-winner-2028">Presidential Election Winner 2028</a></td>
+          <td><span class="tag tag-politics">Politics</span></td>
+          <td>$466.1M</td>
+          <td>JD Vance</td>
+          <td>18%</td>
+          <td>128 outcomes</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/2026-fifa-world-cup-winner-595">2026 FIFA World Cup Winner </a></td>
+          <td><span class="tag tag-sports">Sports</span></td>
+          <td>$405.4M</td>
+          <td>Spain</td>
+          <td>16%</td>
+          <td>60 outcomes</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/english-premier-league-winner">English Premier League Winner </a></td>
+          <td><span class="tag tag-sports">Sports</span></td>
+          <td>$312.3M</td>
+          <td>Arsenal</td>
+          <td>88%</td>
+          <td>25 outcomes</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/uefa-champions-league-winner">UEFA Champions League Winner </a></td>
+          <td><span class="tag tag-sports">Sports</span></td>
+          <td>$220.8M</td>
+          <td>Arsenal</td>
+          <td>26%</td>
+          <td>60 outcomes</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/2026-nba-champion">2026 NBA Champion</a></td>
+          <td><span class="tag tag-sports">Sports</span></td>
+          <td>$207.5M</td>
+          <td>Oklahoma City Thunder</td>
+          <td>38%</td>
+          <td>30 outcomes</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/la-liga-winner-114">La Liga Winner </a></td>
+          <td><span class="tag tag-other">Other</span></td>
+          <td>$102.3M</td>
+          <td>Barcelona</td>
+          <td>76%</td>
+          <td>25 outcomes</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/what-price-will-bitcoin-hit-in-march-2026">What price will Bitcoin hit in March?</a></td>
+          <td><span class="tag tag-crypto">Crypto</span></td>
+          <td>$91.6M</td>
+          <td>↑ 75,000</td>
+          <td>100%</td>
+          <td>20 outcomes</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/netanyahu-out-before-2027">Netanyahu out by...?</a></td>
+          <td><span class="tag tag-other">Other</span></td>
+          <td>$81.5M</td>
+          <td>December 31</td>
+          <td>46%</td>
+          <td>4 outcomes</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/venezuela-leader-end-of-2026">Venezuela leader end of 2026?</a></td>
+          <td><span class="tag tag-other">Other</span></td>
+          <td>$78.2M</td>
+          <td>Delcy Rodríguez</td>
+          <td>64%</td>
+          <td>57 outcomes</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/will-crude-oil-cl-hit-by-end-of-march">Will Crude Oil (CL) hit__ by end of March?</a></td>
+          <td><span class="tag tag-other">Other</span></td>
+          <td>$70.0M</td>
+          <td>↑ $90</td>
+          <td>100%</td>
+          <td>29 outcomes</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/nba-mvp-694">NBA MVP </a></td>
+          <td><span class="tag tag-sports">Sports</span></td>
+          <td>$65.0M</td>
+          <td>Shai Gilgeous-Alexander</td>
+          <td>71%</td>
+          <td>33 outcomes</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/2026-f1-drivers-champion">F1 Drivers&#x27; Champion</a></td>
+          <td><span class="tag tag-sports">Sports</span></td>
+          <td>$63.9M</td>
+          <td>George Russell</td>
+          <td>46%</td>
+          <td>32 outcomes</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/augusta-national-invitational-winner">Augusta National Invitational - Winner </a></td>
+          <td><span class="tag tag-other">Other</span></td>
+          <td>$60.0M</td>
+          <td>Scottie Scheffler</td>
+          <td>16%</td>
+          <td>102 outcomes</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/us-x-iran-ceasefire-by">US x Iran ceasefire by...?</a></td>
+          <td><span class="tag tag-geopolitics">Geopolitics</span></td>
+          <td>$58.5M</td>
+          <td>December 31</td>
+          <td>76%</td>
+          <td>10 outcomes</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/2026-nhl-stanley-cup-champion">2026 NHL Stanley Cup Champion </a></td>
+          <td><span class="tag tag-sports">Sports</span></td>
+          <td>$58.1M</td>
+          <td>Colorado Avalanche</td>
+          <td>20%</td>
+          <td>32 outcomes</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/hungary-parliamentary-election-winner">Hungary Parliamentary Election Winner</a></td>
+          <td><span class="tag tag-politics">Politics</span></td>
+          <td>$48.8M</td>
+          <td>TISZA</td>
+          <td>66%</td>
+          <td>37 outcomes</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/eurovision-winner-2026">Eurovision Winner 2026</a></td>
+          <td><span class="tag tag-entertainment">Entertainment</span></td>
+          <td>$46.7M</td>
+          <td>Finland</td>
+          <td>35%</td>
+          <td>50 outcomes</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/us-forces-enter-iran-by">US forces enter Iran by..?</a></td>
+          <td><span class="tag tag-geopolitics">Geopolitics</span></td>
+          <td>$43.0M</td>
+          <td>December 31</td>
+          <td>70%</td>
+          <td>9 outcomes</td>
+        </tr>
+</tbody>
+    </table>
+  </div>
+
+  <div class="tab-content" id="tab-top">
+    <table>
+      <thead><tr><th>Event</th><th>Type</th><th>Category</th><th>Volume</th><th>Leader</th><th>Odds</th></tr></thead>
+      <tbody><tr>
+          <td><a href="https://polymarket.com/event/democratic-presidential-nominee-2028">Democratic Presidential Nominee 2028</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td><span class="tag tag-politics">Politics</span></td>
+          <td>$929.7M</td>
+          <td>Gavin Newsom</td>
+          <td>24%</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/republican-presidential-nominee-2028">Republican Presidential Nominee 2028</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td><span class="tag tag-politics">Politics</span></td>
+          <td>$485.7M</td>
+          <td>Robert F. Kennedy Jr.</td>
+          <td>49%</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/presidential-election-winner-2028">Presidential Election Winner 2028</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td><span class="tag tag-politics">Politics</span></td>
+          <td>$466.1M</td>
+          <td>JD Vance</td>
+          <td>18%</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/2026-fifa-world-cup-winner-595">2026 FIFA World Cup Winner </a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td><span class="tag tag-sports">Sports</span></td>
+          <td>$405.4M</td>
+          <td>Spain</td>
+          <td>16%</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/english-premier-league-winner">English Premier League Winner </a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td><span class="tag tag-sports">Sports</span></td>
+          <td>$312.3M</td>
+          <td>Arsenal</td>
+          <td>88%</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/uefa-champions-league-winner">UEFA Champions League Winner </a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td><span class="tag tag-sports">Sports</span></td>
+          <td>$220.8M</td>
+          <td>Arsenal</td>
+          <td>26%</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/2026-nba-champion">2026 NBA Champion</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td><span class="tag tag-sports">Sports</span></td>
+          <td>$207.5M</td>
+          <td>Oklahoma City Thunder</td>
+          <td>38%</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/la-liga-winner-114">La Liga Winner </a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td><span class="tag tag-other">Other</span></td>
+          <td>$102.3M</td>
+          <td>Barcelona</td>
+          <td>76%</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/what-price-will-bitcoin-hit-in-march-2026">What price will Bitcoin hit in March?</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td><span class="tag tag-crypto">Crypto</span></td>
+          <td>$91.6M</td>
+          <td>↑ 75,000</td>
+          <td>100%</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/netanyahu-out-before-2027">Netanyahu out by...?</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td><span class="tag tag-other">Other</span></td>
+          <td>$81.5M</td>
+          <td>December 31</td>
+          <td>46%</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/venezuela-leader-end-of-2026">Venezuela leader end of 2026?</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td><span class="tag tag-other">Other</span></td>
+          <td>$78.2M</td>
+          <td>Delcy Rodríguez</td>
+          <td>64%</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/will-crude-oil-cl-hit-by-end-of-march">Will Crude Oil (CL) hit__ by end of March?</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td><span class="tag tag-other">Other</span></td>
+          <td>$70.0M</td>
+          <td>↑ $90</td>
+          <td>100%</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/nba-mvp-694">NBA MVP </a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td><span class="tag tag-sports">Sports</span></td>
+          <td>$65.0M</td>
+          <td>Shai Gilgeous-Alexander</td>
+          <td>71%</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/2026-f1-drivers-champion">F1 Drivers&#x27; Champion</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td><span class="tag tag-sports">Sports</span></td>
+          <td>$63.9M</td>
+          <td>George Russell</td>
+          <td>46%</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/augusta-national-invitational-winner">Augusta National Invitational - Winner </a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td><span class="tag tag-other">Other</span></td>
+          <td>$60.0M</td>
+          <td>Scottie Scheffler</td>
+          <td>16%</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/us-x-iran-ceasefire-by">US x Iran ceasefire by...?</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td><span class="tag tag-geopolitics">Geopolitics</span></td>
+          <td>$58.5M</td>
+          <td>December 31</td>
+          <td>76%</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/2026-nhl-stanley-cup-champion">2026 NHL Stanley Cup Champion </a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td><span class="tag tag-sports">Sports</span></td>
+          <td>$58.1M</td>
+          <td>Colorado Avalanche</td>
+          <td>20%</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/will-the-iranian-regime-fall-by-march-31">Will the Iranian regime fall by March 31?</a></td>
+          <td><span class="tag tag-binary">BINARY</span></td>
+          <td><span class="tag tag-geopolitics">Geopolitics</span></td>
+          <td>$53.5M</td>
+          <td></td>
+          <td></td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/will-jesus-christ-return-before-2027">Will Jesus Christ return before 2027?</a></td>
+          <td><span class="tag tag-binary">BINARY</span></td>
+          <td><span class="tag tag-other">Other</span></td>
+          <td>$51.3M</td>
+          <td></td>
+          <td></td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/hungary-parliamentary-election-winner">Hungary Parliamentary Election Winner</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td><span class="tag tag-politics">Politics</span></td>
+          <td>$48.8M</td>
+          <td>TISZA</td>
+          <td>66%</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/eurovision-winner-2026">Eurovision Winner 2026</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td><span class="tag tag-entertainment">Entertainment</span></td>
+          <td>$46.7M</td>
+          <td>Finland</td>
+          <td>35%</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/us-forces-enter-iran-by">US forces enter Iran by..?</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td><span class="tag tag-geopolitics">Geopolitics</span></td>
+          <td>$43.0M</td>
+          <td>December 31</td>
+          <td>70%</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/next-prime-minister-of-hungary">Next Prime Minister of Hungary</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td><span class="tag tag-other">Other</span></td>
+          <td>$36.5M</td>
+          <td>Péter Magyar</td>
+          <td>66%</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/fed-decision-in-april">Fed decision in April?</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td><span class="tag tag-economics">Economics</span></td>
+          <td>$35.7M</td>
+          <td>No change</td>
+          <td>97%</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/brazil-presidential-election">Brazil Presidential Election</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td><span class="tag tag-politics">Politics</span></td>
+          <td>$32.4M</td>
+          <td>Flávio Bolsonaro</td>
+          <td>44%</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/will-trump-acquire-greenland-before-2027">Will Trump acquire Greenland before 2027?</a></td>
+          <td><span class="tag tag-binary">BINARY</span></td>
+          <td><span class="tag tag-politics">Politics</span></td>
+          <td>$30.9M</td>
+          <td></td>
+          <td></td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/new-stranger-things-episode-released-by-wednesday">New &quot;Stranger Things&quot; episode released by...? </a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td><span class="tag tag-other">Other</span></td>
+          <td>$29.5M</td>
+          <td>December 31</td>
+          <td>10%</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/russia-x-ukraine-ceasefire-by-march-31-2026">Russia x Ukraine ceasefire by March 31, 2026?</a></td>
+          <td><span class="tag tag-binary">BINARY</span></td>
+          <td><span class="tag tag-geopolitics">Geopolitics</span></td>
+          <td>$28.8M</td>
+          <td></td>
+          <td></td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/what-price-will-bitcoin-hit-before-2027">What price will Bitcoin hit in 2026?</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td><span class="tag tag-crypto">Crypto</span></td>
+          <td>$27.6M</td>
+          <td>↓ 85,000</td>
+          <td>100%</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/next-president-of-vietnam">Next President of Vietnam</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td><span class="tag tag-politics">Politics</span></td>
+          <td>$26.9M</td>
+          <td>Tô Lâm</td>
+          <td>95%</td>
+        </tr>
+</tbody>
+    </table>
+  </div>
+
+  <div class="tab-content" id="tab-scanner">
+    <div class="info-box" style="border-left-color: #ffb84d;">
+      <h3 style="color:#ffb84d;">Spread Scanner</h3>
+      Shows all multi-outcome markets sorted by absolute spread from 1.00.
+      Only mutually exclusive, exhaustive outcome sets qualify for true arbitrage.
+    </div>
+    <table>
+      <thead><tr><th>Event</th><th>Type</th><th>YES Sum</th><th>Spread</th><th>Signal</th><th>Arb?</th><th>Settles</th><th>Remaining</th><th>Liquidity</th></tr></thead>
+      <tbody><tr>
+          <td><a href="https://polymarket.com/event/next-president-of-vietnam">Next President of Vietnam</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.005</td>
+          <td class="spread-positive">+0.5%</td>
+          <td><span class="tag tag-overbought">OVERBOUGHT</span></td>
+          <td><span style="color:#5a6a80">NO</span></td>
+          <td>Jan 25, 2026</td>
+          <td>Expired</td>
+          <td>$551K</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/2026-mens-australian-open-winner">2026 Men&#x27;s Australian Open Winner</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.000</td>
+          <td class="spread-positive">+0.0%</td>
+          <td><span class="tag tag-overbought">OVERBOUGHT</span></td>
+          <td><span style="color:#5a6a80">NO</span></td>
+          <td>Feb 01, 2026</td>
+          <td>Expired</td>
+          <td>$2.1M</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/how-to-make-a-killing-rotten-tomatoes-score">&quot;How to Make a Killing&quot; Rotten Tomatoes score?</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.002</td>
+          <td class="spread-positive">+0.2%</td>
+          <td><span class="tag tag-overbought">OVERBOUGHT</span></td>
+          <td><span style="color:#5a6a80">NO</span></td>
+          <td>Feb 23, 2026</td>
+          <td>Expired</td>
+          <td>$3.4M</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/highest-temperature-in-london-on-march-28-2026">Highest temperature in London on March 28?</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.002</td>
+          <td class="spread-positive">+0.2%</td>
+          <td><span class="tag tag-overbought">OVERBOUGHT</span></td>
+          <td><span style="color:#5a6a80">NO</span></td>
+          <td>Mar 28, 2026</td>
+          <td>Expired</td>
+          <td>$1.8M</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/highest-temperature-in-seoul-on-march-29-2026">Highest temperature in Seoul on March 29?</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.032</td>
+          <td class="spread-positive">+3.2%</td>
+          <td><span class="tag tag-overbought">OVERBOUGHT</span></td>
+          <td><span style="color:#00ff88; font-weight:700">YES</span></td>
+          <td>Mar 29, 2026</td>
+          <td>Today</td>
+          <td>$598K</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/es2-zar-rrc-2026-03-29">Real Zaragoza vs. Real Racing Club</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>0.985</td>
+          <td class="spread-negative">-1.5%</td>
+          <td><span class="tag tag-underbought">UNDERBOUGHT</span></td>
+          <td><span style="color:#ffb84d; font-weight:700">MARGINAL</span></td>
+          <td>Mar 29, 2026</td>
+          <td>Today</td>
+          <td>$573K</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/largest-company-end-of-march-588">Largest Company end of March?</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.003</td>
+          <td class="spread-positive">+0.3%</td>
+          <td><span class="tag tag-overbought">OVERBOUGHT</span></td>
+          <td><span style="color:#5a6a80">NO</span></td>
+          <td>Mar 31, 2026</td>
+          <td>1 day</td>
+          <td>$1.6M</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/which-company-has-the-best-ai-model-end-of-march-751">Which company has the best AI model end of March?</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.004</td>
+          <td class="spread-positive">+0.4%</td>
+          <td><span class="tag tag-overbought">OVERBOUGHT</span></td>
+          <td><span style="color:#5a6a80">NO</span></td>
+          <td>Mar 31, 2026</td>
+          <td>1 day</td>
+          <td>$2.7M</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/2nd-largest-company-end-of-march">2nd largest company end of March?</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.001</td>
+          <td class="spread-positive">+0.1%</td>
+          <td><span class="tag tag-overbought">OVERBOUGHT</span></td>
+          <td><span style="color:#5a6a80">NO</span></td>
+          <td>Mar 31, 2026</td>
+          <td>1 day</td>
+          <td>$545K</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/elon-musk-of-tweets-march-24-march-31">Elon Musk # tweets March 24 - March 31, 2026?</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.000</td>
+          <td class="spread-negative">-0.0%</td>
+          <td><span class="tag tag-underbought">UNDERBOUGHT</span></td>
+          <td><span style="color:#5a6a80">NO</span></td>
+          <td>Mar 31, 2026</td>
+          <td>2 days</td>
+          <td>$1.4M</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/elon-musk-of-tweets-march-27-april-3">Elon Musk # tweets March 27 - April 3, 2026?</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.024</td>
+          <td class="spread-positive">+2.4%</td>
+          <td><span class="tag tag-overbought">OVERBOUGHT</span></td>
+          <td><span style="color:#00ff88; font-weight:700">YES</span></td>
+          <td>Apr 03, 2026</td>
+          <td>5 days</td>
+          <td>$1.2M</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/2026-ncaa-tournament-winner">2026 NCAA Tournament Winner</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.007</td>
+          <td class="spread-positive">+0.7%</td>
+          <td><span class="tag tag-overbought">OVERBOUGHT</span></td>
+          <td><span style="color:#ffb84d; font-weight:700">MARGINAL</span></td>
+          <td>Apr 04, 2026</td>
+          <td>5 days</td>
+          <td>$854K</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/elon-musk-of-tweets-march-31-april-7">Elon Musk # tweets March 31 - April 7, 2026?</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.054</td>
+          <td class="spread-positive">+5.4%</td>
+          <td><span class="tag tag-overbought">OVERBOUGHT</span></td>
+          <td><span style="color:#00ff88; font-weight:700">YES</span></td>
+          <td>Apr 07, 2026</td>
+          <td>9 days</td>
+          <td>$1.1M</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/hungary-parliamentary-election-winner">Hungary Parliamentary Election Winner</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>0.995</td>
+          <td class="spread-negative">-0.5%</td>
+          <td><span class="tag tag-underbought">UNDERBOUGHT</span></td>
+          <td><span style="color:#ffb84d; font-weight:700">MARGINAL</span></td>
+          <td>Apr 12, 2026</td>
+          <td>13 days</td>
+          <td>$705K</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/next-prime-minister-of-hungary">Next Prime Minister of Hungary</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>0.998</td>
+          <td class="spread-negative">-0.2%</td>
+          <td><span class="tag tag-underbought">UNDERBOUGHT</span></td>
+          <td><span style="color:#5a6a80">NO</span></td>
+          <td>Apr 12, 2026</td>
+          <td>13 days</td>
+          <td>$1.5M</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/peru-presidential-election-winner">Peru Presidential Election Winner</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.024</td>
+          <td class="spread-positive">+2.4%</td>
+          <td><span class="tag tag-overbought">OVERBOUGHT</span></td>
+          <td><span style="color:#00ff88; font-weight:700">YES</span></td>
+          <td>Apr 12, 2026</td>
+          <td>13 days</td>
+          <td>$628K</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/augusta-national-invitational-winner">Augusta National Invitational - Winner </a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.029</td>
+          <td class="spread-positive">+2.9%</td>
+          <td><span class="tag tag-overbought">OVERBOUGHT</span></td>
+          <td><span style="color:#00ff88; font-weight:700">YES</span></td>
+          <td>Apr 13, 2026</td>
+          <td>14 days</td>
+          <td>$4.2M</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/fed-decision-in-april">Fed decision in April?</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.001</td>
+          <td class="spread-positive">+0.1%</td>
+          <td><span class="tag tag-overbought">OVERBOUGHT</span></td>
+          <td><span style="color:#5a6a80">NO</span></td>
+          <td>Apr 29, 2026</td>
+          <td>30 days</td>
+          <td>$4.6M</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/eurovision-winner-2026">Eurovision Winner 2026</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.018</td>
+          <td class="spread-positive">+1.8%</td>
+          <td><span class="tag tag-overbought">OVERBOUGHT</span></td>
+          <td><span style="color:#ffb84d; font-weight:700">MARGINAL</span></td>
+          <td>May 16, 2026</td>
+          <td>47 days</td>
+          <td>$7.4M</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/eurovision-2026-televote-winner">Eurovision 2026: Televote Winner</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.030</td>
+          <td class="spread-positive">+3.0%</td>
+          <td><span class="tag tag-overbought">OVERBOUGHT</span></td>
+          <td><span style="color:#00ff88; font-weight:700">YES</span></td>
+          <td>May 16, 2026</td>
+          <td>47 days</td>
+          <td>$685K</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/eurovision-2026-jury-winner">Eurovision 2026: Jury Winner</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.050</td>
+          <td class="spread-positive">+5.0%</td>
+          <td><span class="tag tag-overbought">OVERBOUGHT</span></td>
+          <td><span style="color:#00ff88; font-weight:700">YES</span></td>
+          <td>May 16, 2026</td>
+          <td>47 days</td>
+          <td>$600K</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/english-premier-league-winner">English Premier League Winner </a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>0.993</td>
+          <td class="spread-negative">-0.7%</td>
+          <td><span class="tag tag-underbought">UNDERBOUGHT</span></td>
+          <td><span style="color:#ffb84d; font-weight:700">MARGINAL</span></td>
+          <td>May 27, 2026</td>
+          <td>58 days</td>
+          <td>$5.1M</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/la-liga-winner-114">La Liga Winner </a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>0.990</td>
+          <td class="spread-negative">-1.0%</td>
+          <td><span class="tag tag-underbought">UNDERBOUGHT</span></td>
+          <td><span style="color:#ffb84d; font-weight:700">MARGINAL</span></td>
+          <td>May 30, 2026</td>
+          <td>61 days</td>
+          <td>$951K</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/uefa-champions-league-winner">UEFA Champions League Winner </a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.007</td>
+          <td class="spread-positive">+0.7%</td>
+          <td><span class="tag tag-overbought">OVERBOUGHT</span></td>
+          <td><span style="color:#ffb84d; font-weight:700">MARGINAL</span></td>
+          <td>May 31, 2026</td>
+          <td>62 days</td>
+          <td>$4.8M</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/2026-seoul-mayoral-election-winner">2026 Seoul Mayoral Election Winner</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.007</td>
+          <td class="spread-positive">+0.7%</td>
+          <td><span class="tag tag-overbought">OVERBOUGHT</span></td>
+          <td><span style="color:#ffb84d; font-weight:700">MARGINAL</span></td>
+          <td>Jun 03, 2026</td>
+          <td>65 days</td>
+          <td>$609K</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/2026-mens-french-open-winner">2026 Men&#x27;s French Open Winner</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.003</td>
+          <td class="spread-positive">+0.3%</td>
+          <td><span class="tag tag-overbought">OVERBOUGHT</span></td>
+          <td><span style="color:#5a6a80">NO</span></td>
+          <td>Jun 07, 2026</td>
+          <td>69 days</td>
+          <td>$866K</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/nba-mvp-694">NBA MVP </a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.000</td>
+          <td class="spread-negative">-0.0%</td>
+          <td><span class="tag tag-underbought">UNDERBOUGHT</span></td>
+          <td><span style="color:#5a6a80">NO</span></td>
+          <td>Jun 10, 2026</td>
+          <td>72 days</td>
+          <td>$2.8M</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/nba-western-conference-champion-933">NBA Western Conference Champion </a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.005</td>
+          <td class="spread-positive">+0.5%</td>
+          <td><span class="tag tag-overbought">OVERBOUGHT</span></td>
+          <td><span style="color:#5a6a80">NO</span></td>
+          <td>Jun 16, 2026</td>
+          <td>78 days</td>
+          <td>$821K</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/nba-eastern-conference-champion-442">NBA Eastern Conference Champion </a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>0.997</td>
+          <td class="spread-negative">-0.3%</td>
+          <td><span class="tag tag-underbought">UNDERBOUGHT</span></td>
+          <td><span style="color:#5a6a80">NO</span></td>
+          <td>Jun 16, 2026</td>
+          <td>78 days</td>
+          <td>$669K</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/fed-decision-in-june-825">Fed Decision in June?</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.012</td>
+          <td class="spread-positive">+1.2%</td>
+          <td><span class="tag tag-overbought">OVERBOUGHT</span></td>
+          <td><span style="color:#ffb84d; font-weight:700">MARGINAL</span></td>
+          <td>Jun 17, 2026</td>
+          <td>79 days</td>
+          <td>$877K</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/2026-nhl-stanley-cup-champion">2026 NHL Stanley Cup Champion </a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.002</td>
+          <td class="spread-positive">+0.2%</td>
+          <td><span class="tag tag-overbought">OVERBOUGHT</span></td>
+          <td><span style="color:#5a6a80">NO</span></td>
+          <td>Jun 30, 2026</td>
+          <td>92 days</td>
+          <td>$3.8M</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/2026-nba-champion">2026 NBA Champion</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.008</td>
+          <td class="spread-positive">+0.8%</td>
+          <td><span class="tag tag-overbought">OVERBOUGHT</span></td>
+          <td><span style="color:#ffb84d; font-weight:700">MARGINAL</span></td>
+          <td>Jul 01, 2026</td>
+          <td>93 days</td>
+          <td>$8.2M</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/2026-mens-wimbledon-winner">2026 Men’s Wimbledon Winner</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.040</td>
+          <td class="spread-positive">+4.0%</td>
+          <td><span class="tag tag-overbought">OVERBOUGHT</span></td>
+          <td><span style="color:#00ff88; font-weight:700">YES</span></td>
+          <td>Jul 12, 2026</td>
+          <td>104 days</td>
+          <td>$876K</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/2026-fifa-world-cup-winner-595">2026 FIFA World Cup Winner </a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.001</td>
+          <td class="spread-positive">+0.1%</td>
+          <td><span class="tag tag-overbought">OVERBOUGHT</span></td>
+          <td><span style="color:#5a6a80">NO</span></td>
+          <td>Jul 20, 2026</td>
+          <td>112 days</td>
+          <td>$47.6M</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/2026-mens-us-open-winner-tennis">2026 Men’s US Open Winner (Tennis)</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>0.997</td>
+          <td class="spread-negative">-0.3%</td>
+          <td><span class="tag tag-underbought">UNDERBOUGHT</span></td>
+          <td><span style="color:#5a6a80">NO</span></td>
+          <td>Sep 13, 2026</td>
+          <td>167 days</td>
+          <td>$566K</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/2026-womens-us-open-winner-tennis">2026 Women’s US Open Winner (Tennis)</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.062</td>
+          <td class="spread-positive">+6.2%</td>
+          <td><span class="tag tag-overbought">OVERBOUGHT</span></td>
+          <td><span style="color:#00ff88; font-weight:700">YES</span></td>
+          <td>Sep 13, 2026</td>
+          <td>167 days</td>
+          <td>$777K</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/brazil-presidential-election">Brazil Presidential Election</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>0.996</td>
+          <td class="spread-negative">-0.4%</td>
+          <td><span class="tag tag-underbought">UNDERBOUGHT</span></td>
+          <td><span style="color:#5a6a80">NO</span></td>
+          <td>Oct 04, 2026</td>
+          <td>188 days</td>
+          <td>$1.5M</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/who-will-be-confirmed-as-fed-chair">Who will be confirmed as Fed Chair?</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.000</td>
+          <td class="spread-negative">-0.0%</td>
+          <td><span class="tag tag-underbought">UNDERBOUGHT</span></td>
+          <td><span style="color:#5a6a80">NO</span></td>
+          <td>Oct 31, 2026</td>
+          <td>215 days</td>
+          <td>$1.6M</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/mlb-world-series-champion-2026">MLB World Series Champion 2026</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.023</td>
+          <td class="spread-positive">+2.3%</td>
+          <td><span class="tag tag-overbought">OVERBOUGHT</span></td>
+          <td><span style="color:#00ff88; font-weight:700">YES</span></td>
+          <td>Oct 31, 2026</td>
+          <td>216 days</td>
+          <td>$3.0M</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/california-governor-election-2026">California Governor Election Winner</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.025</td>
+          <td class="spread-positive">+2.5%</td>
+          <td><span class="tag tag-overbought">OVERBOUGHT</span></td>
+          <td><span style="color:#00ff88; font-weight:700">YES</span></td>
+          <td>Nov 03, 2026</td>
+          <td>218 days</td>
+          <td>$703K</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/balance-of-power-2026-midterms">Balance of Power: 2026 Midterms</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.006</td>
+          <td class="spread-positive">+0.6%</td>
+          <td><span class="tag tag-overbought">OVERBOUGHT</span></td>
+          <td><span style="color:#ffb84d; font-weight:700">MARGINAL</span></td>
+          <td>Nov 03, 2026</td>
+          <td>218 days</td>
+          <td>$501K</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/2026-f1-drivers-champion">F1 Drivers&#x27; Champion</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.007</td>
+          <td class="spread-positive">+0.7%</td>
+          <td><span class="tag tag-overbought">OVERBOUGHT</span></td>
+          <td><span style="color:#ffb84d; font-weight:700">MARGINAL</span></td>
+          <td>Dec 06, 2026</td>
+          <td>251 days</td>
+          <td>$9.9M</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/f1-constructors-champion">F1 Constructors&#x27; Champion</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>0.985</td>
+          <td class="spread-negative">-1.5%</td>
+          <td><span class="tag tag-underbought">UNDERBOUGHT</span></td>
+          <td><span style="color:#ffb84d; font-weight:700">MARGINAL</span></td>
+          <td>Dec 06, 2026</td>
+          <td>251 days</td>
+          <td>$1.1M</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/mls-cup-winner-2026">MLS Cup Winner 2026</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.057</td>
+          <td class="spread-positive">+5.7%</td>
+          <td><span class="tag tag-overbought">OVERBOUGHT</span></td>
+          <td><span style="color:#00ff88; font-weight:700">YES</span></td>
+          <td>Dec 19, 2026</td>
+          <td>264 days</td>
+          <td>$1.1M</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/venezuela-leader-end-of-2026">Venezuela leader end of 2026?</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>0.998</td>
+          <td class="spread-negative">-0.2%</td>
+          <td><span class="tag tag-underbought">UNDERBOUGHT</span></td>
+          <td><span style="color:#5a6a80">NO</span></td>
+          <td>Dec 31, 2026</td>
+          <td>276 days</td>
+          <td>$1.0M</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/how-many-fed-rate-cuts-in-2026">How many Fed rate cuts in 2026?</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.020</td>
+          <td class="spread-positive">+2.0%</td>
+          <td><span class="tag tag-overbought">OVERBOUGHT</span></td>
+          <td><span style="color:#00ff88; font-weight:700">YES</span></td>
+          <td>Dec 31, 2026</td>
+          <td>276 days</td>
+          <td>$1.2M</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/iran-leader-end-of-2026">Iran leader end of 2026?</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>0.925</td>
+          <td class="spread-negative">-7.5%</td>
+          <td><span class="tag tag-underbought">UNDERBOUGHT</span></td>
+          <td><span style="color:#00ff88; font-weight:700">YES</span></td>
+          <td>Dec 31, 2026</td>
+          <td>276 days</td>
+          <td>$830K</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/next-uk-prime-minister-in-2026-122">Next UK Prime Minister in 2026?</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.021</td>
+          <td class="spread-positive">+2.1%</td>
+          <td><span class="tag tag-overbought">OVERBOUGHT</span></td>
+          <td><span style="color:#00ff88; font-weight:700">YES</span></td>
+          <td>Dec 31, 2026</td>
+          <td>276 days</td>
+          <td>$659K</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/highest-grossing-movie-in-2026">Highest grossing movie in 2026?</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>0.983</td>
+          <td class="spread-negative">-1.7%</td>
+          <td><span class="tag tag-underbought">UNDERBOUGHT</span></td>
+          <td><span style="color:#ffb84d; font-weight:700">MARGINAL</span></td>
+          <td>Dec 31, 2026</td>
+          <td>276 days</td>
+          <td>$739K</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/largest-company-end-of-december-2026">Largest Company end of December 2026?</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.016</td>
+          <td class="spread-positive">+1.6%</td>
+          <td><span class="tag tag-overbought">OVERBOUGHT</span></td>
+          <td><span style="color:#ffb84d; font-weight:700">MARGINAL</span></td>
+          <td>Dec 31, 2026</td>
+          <td>276 days</td>
+          <td>$532K</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/pro-football-2027-nfc-champion">Pro Football: 2027 NFC Champion </a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.013</td>
+          <td class="spread-positive">+1.3%</td>
+          <td><span class="tag tag-overbought">OVERBOUGHT</span></td>
+          <td><span style="color:#ffb84d; font-weight:700">MARGINAL</span></td>
+          <td>Jan 25, 2027</td>
+          <td>301 days</td>
+          <td>$613K</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/pro-football-2027-afc-champion">Pro Football: 2027 AFC Champion </a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.095</td>
+          <td class="spread-positive">+9.5%</td>
+          <td><span class="tag tag-overbought">OVERBOUGHT</span></td>
+          <td><span style="color:#00ff88; font-weight:700">YES</span></td>
+          <td>Jan 25, 2027</td>
+          <td>301 days</td>
+          <td>$600K</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/big-game-champion-2027">NFL Champion 2027</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>0.988</td>
+          <td class="spread-negative">-1.2%</td>
+          <td><span class="tag tag-underbought">UNDERBOUGHT</span></td>
+          <td><span style="color:#ffb84d; font-weight:700">MARGINAL</span></td>
+          <td>Feb 14, 2027</td>
+          <td>322 days</td>
+          <td>$8.0M</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/next-french-presidential-election">Next French Presidential Election</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.016</td>
+          <td class="spread-positive">+1.6%</td>
+          <td><span class="tag tag-overbought">OVERBOUGHT</span></td>
+          <td><span style="color:#ffb84d; font-weight:700">MARGINAL</span></td>
+          <td>Apr 30, 2027</td>
+          <td>396 days</td>
+          <td>$2.3M</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/democratic-presidential-nominee-2028">Democratic Presidential Nominee 2028</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>0.919</td>
+          <td class="spread-negative">-8.1%</td>
+          <td><span class="tag tag-underbought">UNDERBOUGHT</span></td>
+          <td><span style="color:#00ff88; font-weight:700">YES</span></td>
+          <td>Nov 07, 2028</td>
+          <td>953 days</td>
+          <td>$44.0M</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/presidential-election-winner-2028">Presidential Election Winner 2028</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>0.908</td>
+          <td class="spread-negative">-9.2%</td>
+          <td><span class="tag tag-underbought">UNDERBOUGHT</span></td>
+          <td><span style="color:#00ff88; font-weight:700">YES</span></td>
+          <td>Nov 07, 2028</td>
+          <td>953 days</td>
+          <td>$29.3M</td>
+        </tr>
+<tr>
+          <td><a href="https://polymarket.com/event/which-party-wins-2028-us-presidential-election">Which party wins 2028 US Presidential Election?</a></td>
+          <td><span class="tag tag-multi">MULTI</span></td>
+          <td>1.000</td>
+          <td class="spread-negative">0.0%</td>
+          <td><span class="tag tag-underbought">UNDERBOUGHT</span></td>
+          <td><span style="color:#5a6a80">NO</span></td>
+          <td>Nov 07, 2028</td>
+          <td>953 days</td>
+          <td>$808K</td>
+        </tr>
+</tbody>
+    </table>
+  </div>
+
+  <div class="disclaimer">
+    <strong>DISCLAIMER:</strong> Not financial advice. Always verify on
+    <a href="https://polymarket.com">polymarket.com</a> before trading.<br>
+    Data fetched live from Gamma API (Mar 29, 2026 10:50 AM). Spreads shown before transaction fees (~1-2%).<br>
+    Built by Jiafu An with Claude Code
+  </div>
+
+</div>
+
+<script>
+  function switchTab(id) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+    document.getElementById('tab-' + id).classList.add('active');
+    event.target.classList.add('active');
+  }
+</script>
+</body>
+</html>
